@@ -30,7 +30,7 @@ main{position:fixed;top:calc(env(safe-area-inset-top) + 56px);bottom:calc(env(sa
 #v-mapa{padding:0;max-width:none;height:100%}#v-mapa.on{display:block}
 #map{position:absolute;inset:0}
 .mapbar{position:absolute;z-index:1000;top:10px;left:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap}
-.mapbar input{width:76px;height:42px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px}
+.mapbar input{width:72px;height:42px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px}
 .mapbar button,.btn{height:42px;border:0;border-radius:8px;background:var(--g);color:#fff;font-weight:600;padding:0 12px;font-size:15px;cursor:pointer}
 .btn.sec{background:#fff;color:var(--g);border:1.5px solid var(--g)}.btn.fire{background:var(--fire)}.btn.big{height:50px;font-size:17px;width:100%}
 .chip{position:absolute;z-index:1000;bottom:12px;left:10px;right:10px;background:#fff;border-radius:12px;padding:10px 12px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px}
@@ -75,9 +75,9 @@ canvas#croq{width:100%;border-radius:8px;background:#ddd;display:block}
 <main>
  <section class="view on" id="v-mapa">
   <div id="map"></div>
-  <div class="mapbar"><input id="qPol" inputmode="numeric" placeholder="Políg."><input id="qPar" inputmode="numeric" placeholder="Parcela"><button id="bBuscar">Buscar</button><button id="bCapa" class="btn sec" style="background:#fff">Mapa</button><button id="bGps" class="btn sec" style="background:#fff">◎</button><button id="bOff" class="btn sec" style="background:#fff" title="Descargar ortofoto para usar sin conexión" aria-label="Descargar ortofoto para usar sin conexión">⤓ Foto</button></div>
-  <div class="legend"><div><i style="border-color:#ffb000"></i>Quemado</div><div><i style="border-color:#ff2a00;background:rgba(255,42,0,.35)"></i>Esta solicitud</div><div><i style="border-color:#3aa0ff;background:rgba(58,160,255,.25)"></i>Otras</div><div><i style="border-color:#fff;border-style:dashed;background:rgba(85,85,85,.6)"></i>Excluido</div></div>
-  <div class="chip" id="chip">Toca una parcela quemada para añadirla a la solicitud o quitarla.</div>
+  <div class="mapbar"><input id="qPol" inputmode="numeric" placeholder="Políg."><input id="qPar" inputmode="numeric" placeholder="Parcela"><input id="qRec" inputmode="numeric" placeholder="Recinto"><button id="bBuscar">Buscar</button><button id="bCapa" class="btn sec" style="background:#fff">Mapa</button><button id="bGps" class="btn sec" style="background:#fff">◎</button><button id="bOff" class="btn sec" style="background:#fff" title="Descargar ortofoto para usar sin conexión" aria-label="Descargar ortofoto para usar sin conexión">⤓ Foto</button></div>
+  <div class="legend"><div><i style="border-color:#ffb000"></i>Recintos</div><div><i style="border-color:#ff2a00;background:rgba(255,42,0,.35)"></i>Esta solicitud</div><div><i style="border-color:#3aa0ff;background:rgba(58,160,255,.25)"></i>Otras</div><div><i style="border-color:#fff;border-style:dashed;background:rgba(85,85,85,.6)"></i>Excluido</div></div>
+  <div class="chip" id="chip">Toca un recinto para añadirlo a la solicitud.</div>
  </section>
  <section class="view" id="v-datos"></section>
  <section class="view" id="v-madera"></section>
@@ -87,7 +87,7 @@ canvas#croq{width:100%;border-radius:8px;background:#ddd;display:block}
 <div class="modal" id="modal"><div class="box"><div id="mTxt"></div><div class="acts"><button class="btn sec" id="mNo">Cancelar</button><button class="btn" id="mSi">Aceptar</button></div></div></div>
 <div class="modal" id="offl"><div class="box"><h2 style="margin:0 0 6px;font-size:18px;color:var(--g)">Ortofoto sin conexión</h2>
 <div class="small">Descarga ahora, con cobertura, la ortofoto PNOA de la zona. Después se verá en el mapa y servirá para el croquis aunque no haya conexión.</div>
-<div class="lbl">Zona</div><div class="opts" id="offZona"><label><input type="radio" name="oz" value="sol" checked>Parcelas de esta solicitud</label><label><input type="radio" name="oz" value="vista">Vista actual del mapa</label><label><input type="radio" name="oz" value="todo">Todo el incendio</label></div>
+<div class="lbl">Zona</div><div class="opts" id="offZona"><label><input type="radio" name="oz" value="sol" checked>Recintos de esta solicitud</label><label><input type="radio" name="oz" value="vista">Vista actual del mapa</label><label><input type="radio" name="oz" value="todo">Todos los recintos</label></div>
 <label class="f">Detalle máximo<select id="offZ"><option value="17">Medio (zoom 17, ~1 m)</option><option value="18" selected>Alto (zoom 18, ~0,5 m) · recomendado</option><option value="19">Máximo (zoom 19, ~0,25 m)</option></select></label>
 <p id="offEst" style="margin:10px 0 4px;font-weight:600"></p><div style="height:10px;background:#e8e4d8;border-radius:5px;overflow:hidden"><div id="offBar" style="height:100%;width:0;background:var(--g);transition:width .2s"></div></div>
 <p class="small" id="offInfo" style="margin:6px 0 0"></p>
@@ -108,7 +108,8 @@ let P=[];
 // ---------- estado ----------
 let sols=[],cur=0;
 function load(){try{const s=JSON.parse(localStorage.getItem('af_sols')||'null');if(s&&s.length){sols=s;cur=+localStorage.getItem('af_cur')||0;}}catch(e){}
- if(!sols.length)sols=[nuevaSol()];if(cur>=sols.length)cur=0;}
+ if(!sols.length)sols=[nuevaSol()];if(cur>=sols.length)cur=0;
+ sols.forEach(s=>{if(!s.sp)s.sp=[nuevaEspecie(),nuevaEspecie()];s.parcels.forEach(p=>{if(!p.sp)p.sp=copiaSp(s.sp);});});}
 function save(){try{localStorage.setItem('af_sols',JSON.stringify(sols));localStorage.setItem('af_cur',cur);}catch(e){}}
 function nuevaSol(){return {id:Date.now(),f:{prov:'Toledo',fecha:new Date().toISOString().slice(0,10)},cb:{},parcels:[],sp:[nuevaEspecie(),nuevaEspecie()],g:{}};}
 const S=()=>sols[cur];
@@ -141,14 +142,16 @@ function drawCuts(){cutLayer.clearLayers();sols.forEach(s=>s.parcels.forEach(p=>
  L.polygon(ll,c.t==='ex'?{renderer:rend,interactive:false,color:'#fff',weight:1.5,dashArray:'5 4',fillColor:'#555',fillOpacity:.6}:{renderer:rend,interactive:false,color:'#7CFC00',weight:2.5,dashArray:'5 4',fill:false}).addTo(cutLayer);})));}
 function restyle(){layers.forEach((l,i)=>l.setStyle(styleFor(i)));drawCuts();}
 const ha=i=>P[i][3]/10000;
-const pName=i=>'Pol. '+parseInt(P[i][0],10)+' · Parc. '+parseInt(P[i][1],10)+(P[i][2]==='X'?' (dominio público)':'');
+const pName=i=>'Pol. '+parseInt(P[i][0],10)+' · Parc. '+parseInt(P[i][1],10)+(P[i][7]?' · Rec. '+P[i][7]:'')+(/^[A-Z]{2}$/.test(P[i][2]||'')?' ('+P[i][2]+')':P[i][2]==='X'?' (dominio público)':'');
 const fmtHa=h=>h.toFixed(2).replace('.',',');
+function plantillaSp(){const ps=S().parcels;for(let k=ps.length-1;k>=0;k--)if(ps[k].sp&&ps[k].sp.some(x=>x.esp))return ps[k].sp;return S().sp;}
+const nuevaEntrada=i=>({i,sup:fmtHa(ha(i)),rec:'',obs:'',sp:copiaSp(plantillaSp())});
 function tapParcel(i){if(drawing)return;const o=owner(i),s=S();
  if(o===cur){chipIn(i);return;}
  if(o>=0){chipMove(i,o);return;}
- s.parcels.push({i,sup:fmtHa(ha(i)),rec:'',obs:''});save();restyle();renderSel();chipIn(i,'Añadida a la solicitud.');}
+ s.parcels.push(nuevaEntrada(i));save();restyle();renderSel();chipIn(i,'Añadida a la solicitud.');}
 function chipIn(i,msg){const p=S().parcels.find(q=>q.i===i);if(!p)return;const t=supTotal(S());const rc=p.cuts&&p.cuts.length;
- $('#chip').innerHTML=`<b>${esc(pName(i))}</b> · ${rc?`<s>${fmt(ha(i),2)}</s> → <b>${esc(p.sup)} ha</b> (recortada)`:fmt(ha(i),2)+' ha quemadas'}<br>${msg?esc(msg)+' ':''}Solicitud: ${S().parcels.length} parcelas, ${fmt(t,2)} ha.
+ $('#chip').innerHTML=`<b>${esc(pName(i))}</b> · ${rc?`<s>${fmt(ha(i),2)}</s> → <b>${esc(p.sup)} ha</b> (recortada)`:fmt(ha(i),2)+' ha'}<br>${msg?esc(msg)+' ':''}Solicitud: ${S().parcels.length} recintos, ${fmt(t,2)} ha.
  <div class="cbtns"><button class="btn" id="bRec">✂ Recortar</button>${rc?'<button class="btn sec" id="bUndoRec">Quitar recortes</button>':''}<button class="btn sec" id="bQuitar" style="color:#b3261e;border-color:#b3261e">Quitar de la solicitud</button></div>`;
  $('#bRec').onclick=()=>startCut(i);
  if(rc)$('#bUndoRec').onclick=()=>{p.cuts=[];p.sup=fmtHa(ha(i));delete p.excl;delete p.ux;delete p.uy;save();restyle();renderSel();chipIn(i,'Recortes eliminados.');};
@@ -192,16 +195,16 @@ function cutStats(p){const R=utmRings(p.i),A0=P[p.i][3]||0;const cs=p.cuts||[];
  const st2=Math.max(0.5,Math.sqrt((bP[2]-bP[0])*(bP[3]-bP[1])/20000));let sx=0,sy=0,k=0;
  for(let y=bP[1]+st2/2;y<bP[3];y+=st2)for(let x=bP[0]+st2/2;x<bP[2];x+=st2){if(pipAll(R,x,y)&&(!inn.length||inn.some(r=>pipR(r,x,y)))&&!ex.some(r=>pipR(r,x,y))){sx+=x;sy+=y;k++;}}
  return {a:Math.max(0,a),x:k?sx/k:P[p.i][4],y:k?sy/k:P[p.i][5]};}
-function chip(i,msg){const t=supTotal(S());$('#chip').innerHTML=`<b>${esc(pName(i))}</b> · ${fmt(ha(i),2)} ha quemadas<br>${esc(msg)}. Solicitud: ${S().parcels.length} parcelas, ${fmt(t,2)} ha.`;}
+function chip(i,msg){const t=supTotal(S());$('#chip').innerHTML=`<b>${esc(pName(i))}</b> · ${fmt(ha(i),2)} ha<br>${esc(msg)}. Solicitud: ${S().parcels.length} recintos, ${fmt(t,2)} ha.`;}
 function chipMove(i,o){$('#chip').innerHTML=`<b>${esc(pName(i))}</b> está en «${esc(nombreSol(sols[o],o))}». <button class="btn" id="bMover" style="height:36px;margin-top:6px">Mover a esta solicitud</button>`;
- $('#bMover').onclick=()=>{sols[o].parcels=sols[o].parcels.filter(p=>p.i!==i);S().parcels.push({i,sup:ha(i).toFixed(2).replace('.',','),rec:'',obs:''});save();restyle();renderSel();chip(i,'Movida a esta solicitud');};}
-$('#bBuscar').onclick=()=>{const pol=parseInt($('#qPol').value,10),par=parseInt($('#qPar').value,10);
- const hits=P.map((q,i)=>i).filter(i=>(isNaN(pol)||parseInt(P[i][0],10)===pol)&&(isNaN(par)||parseInt(P[i][1],10)===par));
- if(!hits.length)return toast('No hay parcelas quemadas con ese polígono/parcela');
+ $('#bMover').onclick=()=>{const ent=sols[o].parcels.find(p=>p.i===i);sols[o].parcels=sols[o].parcels.filter(p=>p.i!==i);S().parcels.push(ent||nuevaEntrada(i));save();restyle();renderSel();chip(i,'Movida a esta solicitud');};}
+$('#bBuscar').onclick=()=>{const pol=parseInt($('#qPol').value,10),par=parseInt($('#qPar').value,10),rcn=parseInt($('#qRec').value,10);
+ const hits=P.map((q,i)=>i).filter(i=>(isNaN(pol)||parseInt(P[i][0],10)===pol)&&(isNaN(par)||parseInt(P[i][1],10)===par)&&(isNaN(rcn)||parseInt(P[i][7],10)===rcn));
+ if(!hits.length)return toast('No hay recintos con ese polígono, parcela y recinto');
  const b=L.latLngBounds([]);hits.forEach(i=>b.extend(layers[i].getBounds()));map.fitBounds(b,{maxZoom:17});
  hits.forEach(i=>{layers[i].setStyle({color:'#fff',weight:4});setTimeout(()=>layers[i].setStyle(styleFor(i)),1800);});
  if(hits.length===1&&NOMAP){tapParcel(hits[0]);return;}
- if(hits.length===1){if(owner(hits[0])===cur)chipIn(hits[0],'Ya está en la solicitud.');else chip(hits[0],'Tócala para añadirla');}else toast(hits.length+' parcelas encontradas');};
+ if(hits.length===1){if(owner(hits[0])===cur)chipIn(hits[0],'Ya está en la solicitud.');else chip(hits[0],'Tócala para añadirla');}else toast(hits.length+' recintos encontrados');};
 // ---------- formulario de datos ----------
 const FORM=[
  ['Expediente',[['t','exp','Nº de expediente']]],
@@ -224,11 +227,11 @@ function fieldHtml(x){const s=S();
  const typ=x[0]==='r'?'radio':'checkbox';const g='g'+x[2].join('');
  return `<div style="grid-column:1/-1">${x[1]?`<div class="lbl">${esc(x[1])}</div>`:''}<div class="opts">${x[2].map((k,j)=>`<label><input type="${typ}" name="${g}" data-cb="${k}" data-grp="${typ==='radio'?x[2].join(','):''}" ${s.cb[k]?'checked':''}>${esc(x[3][j])}</label>`).join('')}</div></div>`;}
 function renderDatos(){const s=S();
- $('#v-datos').innerHTML=`<div class="card"><h2>Parcelas de la solicitud</h2><div class="small">Superficie quemada de cada parcela (editable), recinto y observaciones. Se seleccionan en el mapa.</div>${parcelList()}</div>`+
+ $('#v-datos').innerHTML=`<div class="card"><h2>Recintos de la solicitud</h2><div class="small">Superficie de cada recinto (editable; se actualiza al recortar) y observaciones. Se seleccionan en el mapa.</div>${parcelList()}</div>`+
  FORM.map(([t,fs],k)=>`<details class="card" ${k<2?'open':''}><summary>${esc(t)}</summary><div class="grid">${fs.map(fieldHtml).join('')}</div></details>`).join('');
  bindForm($('#v-datos'));bindPlist();}
-function parcelList(){const s=S();if(!s.parcels.length)return '<p class="warn">Sin parcelas. Ve al mapa y toca las parcelas quemadas que solicitan tratamiento.</p>';
- return `<div class="plist"><div class="row small"><span>Parcela</span><span>Sup. (ha)</span><span>Recinto</span><span></span></div>${s.parcels.map((p,k)=>`<div class="row"><span>${esc(pName(p.i))}${p.cuts&&p.cuts.length?`<br><span class="small">✂ Recortada: excluidas ${fmt(p.excl||0,2)} ha</span>`:''}<br><input data-po="${k}" placeholder="Observaciones" value="${esc(p.obs||'')}" style="margin-top:4px"></span><input data-ps="${k}" inputmode="decimal" value="${esc(p.sup)}"><input data-pr="${k}" value="${esc(p.rec||'')}"><button data-pd="${k}" aria-label="Quitar">×</button></div>`).join('')}</div><p><b>Total: ${fmt(supTotal(s),2)} ha</b></p>`;}
+function parcelList(){const s=S();if(!s.parcels.length)return '<p class="warn">Sin recintos. Ve al mapa y toca los recintos que solicitan tratamiento.</p>';
+ return `<div class="plist"><div class="row small"><span>Recinto SIGPAC</span><span>Sup. (ha)</span><span>Recinto</span><span></span></div>${s.parcels.map((p,k)=>`<div class="row"><span>${esc(pName(p.i))}${p.cuts&&p.cuts.length?`<br><span class="small">✂ Recortada: excluidas ${fmt(p.excl||0,2)} ha</span>`:''}<br><input data-po="${k}" placeholder="Observaciones" value="${esc(p.obs||'')}" style="margin-top:4px"></span><input data-ps="${k}" inputmode="decimal" value="${esc(p.sup)}"><span style="text-align:center">${esc(P[p.i][7]||p.rec||'—')}</span><button data-pd="${k}" aria-label="Quitar">×</button></div>`).join('')}</div><p><b>Total: ${fmt(supTotal(s),2)} ha</b></p>`;}
 function bindPlist(){const s=S();
  $$('[data-ps]').forEach(e=>e.oninput=()=>{s.parcels[+e.dataset.ps].sup=e.value;save();});
  $$('[data-pr]').forEach(e=>e.oninput=()=>{s.parcels[+e.dataset.pr].rec=e.value;save();});
@@ -243,36 +246,50 @@ const GRIDS=[
  ['re','Aprovechamiento de resinas',['A vida: nº pies','A vida: peso (kg)','A vida: obs.','A muerte: nº pies','A muerte: peso (kg)','A muerte: obs.'],4,['De 30 a 39','De 40 a 49','De 40 a 59','De 50 ó más'],[1,2,3,4,5,6]],
  ['co','Aprovechamiento de corcho',['Bornizo: nº pies','Bornizo: peso (kg)','Bornizo: obs.','Reproducción: nº pies','Reproducción: peso (kg)','Reproducción: obs.'],6,['De 20 a 29','De 30 a 39','De 40 a 49','De 50 a 59','De 60 a 69','70 ó más'],[1,2,3,4,5,6]],
  ['de','Desbroce',['Especie','Sup. (ha)','Modo más adecuado'],3,null,[0,1,2]]];
-function renderMadera(){const s=S(),A=supTotal(s);
- let h=`<div class="card"><h2>Volumen de madera a extraer</h2><div class="small">Superficie de la solicitud: <b>${fmt(A,2)} ha</b> en ${s.parcels.length} parcelas. Rellena una o dos especies.</div></div>`;
- s.sp.forEach((sp,k)=>{h+=`<div class="card" id="sp${k}"><h2>Especie ${k+1}</h2><div class="grid">
-  <label class="f">Especie<select data-s="esp" data-k="${k}"><option value="">—</option>${Object.keys(ESPECIES).map(e=>`<option value="${e}" ${sp.esp===e?'selected':''}>${ESPECIES[e].nombre}</option>`).join('')}</select></label>
-  <label class="f">Distancia media entre pies (m)<input data-s="d" data-k="${k}" inputmode="decimal" value="${esc(sp.d)}"></label>
-  <label class="f">Disposición<select data-s="disp" data-k="${k}">${['Cuadrada','Tresbolillo'].map(o=>`<option ${sp.disp===o?'selected':''}>${o}</option>`).join('')}</select></label>
-  <label class="f">Calidad IFN3<select data-s="cal" data-k="${k}">${['Todas','1','2','3','4','5','6'].map(o=>`<option ${sp.cal===o?'selected':''}>${o}</option>`).join('')}</select></label></div>
+let recSel=0;
+const spSel=()=>{const pp=S().parcels[recSel];if(!pp)return null;if(!pp.sp)pp.sp=copiaSp(S().sp);return pp.sp;};
+function renderMadera(){const s=S();if(recSel>=s.parcels.length)recSel=0;
+ let h=`<div class="card"><h2>Volumen de madera a extraer</h2><div id="resSol"></div></div>`;
+ if(!s.parcels.length){$('#v-madera').innerHTML=h+'<p class="warn">Sin recintos. Añádelos en el mapa.</p>';calcView();return;}
+ const sp=spSel(),pp=s.parcels[recSel];
+ h+=`<div class="card"><h2>Datos de masa del recinto</h2><label class="f">Recinto<select id="selRec">${s.parcels.map((p,k)=>`<option value="${k}" ${k===recSel?'selected':''}>${esc(pName(p.i))} · ${esc(p.sup)} ha</option>`).join('')}</select></label>
+  <div class="cbtns"><button class="btn sec" id="bCopTodos">Copiar estos datos a todos los recintos</button></div>
+  <div class="cbtns" style="align-items:center"><select id="selCopDe" style="flex:1;font-size:15px;padding:8px;border:1px solid var(--line);border-radius:8px;min-height:40px"><option value="">Copiar datos de otro recinto…</option>${s.parcels.map((p,k)=>k===recSel?'':`<option value="${k}">${esc(pName(p.i))}</option>`).join('')}</select><button class="btn sec" id="bCopDe">Copiar</button></div>
+  <p class="small" style="margin:8px 0 0">Cada recinto puede tener su propia densidad y especies. Al añadir un recinto nuevo se copian los datos del último que tenga datos.</p></div>`;
+ sp.forEach((x,k)=>{h+=`<div class="card" id="sp${k}"><h2>Especie ${k+1} · ${esc(pName(pp.i))}</h2><div class="grid">
+  <label class="f">Especie<select data-s="esp" data-k="${k}"><option value="">—</option>${Object.keys(ESPECIES).map(e=>`<option value="${e}" ${x.esp===e?'selected':''}>${ESPECIES[e].nombre}</option>`).join('')}</select></label>
+  <label class="f">Distancia media entre pies (m)<input data-s="d" data-k="${k}" inputmode="decimal" value="${esc(x.d)}"></label>
+  <label class="f">Disposición<select data-s="disp" data-k="${k}">${['Cuadrada','Tresbolillo'].map(o=>`<option ${x.disp===o?'selected':''}>${o}</option>`).join('')}</select></label>
+  <label class="f">Calidad IFN3<select data-s="cal" data-k="${k}">${['Todas','1','2','3','4','5','6'].map(o=>`<option ${x.cal===o?'selected':''}>${o}</option>`).join('')}</select></label></div>
   <div class="scroll" style="margin-top:10px"><table><thead><tr><th>CD (cm)</th><th>% pies</th><th>% extracción</th><th>Altura medida (m)</th><th>Altura usada</th><th>m³/pie</th></tr></thead><tbody>
-  ${CDS.map((cd,i)=>`<tr><td>${cd===70?'70+':cd}</td><td><input data-a="pct" data-k="${k}" data-i="${i}" inputmode="decimal" value="${esc(sp.pct[i])}"></td><td><input data-a="ext" data-k="${k}" data-i="${i}" inputmode="decimal" value="${esc(sp.ext[i])}"></td><td><input data-a="hm" data-k="${k}" data-i="${i}" inputmode="decimal" value="${esc(sp.hm[i])}" placeholder="—"></td><td data-h="${k}-${i}"></td><td data-v="${k}-${i}"></td></tr>`).join('')}
+  ${CDS.map((cd,i)=>`<tr><td>${cd===70?'70+':cd}</td><td><input data-a="pct" data-k="${k}" data-i="${i}" inputmode="decimal" value="${esc(x.pct[i])}"></td><td><input data-a="ext" data-k="${k}" data-i="${i}" inputmode="decimal" value="${esc(x.ext[i])}"></td><td><input data-a="hm" data-k="${k}" data-i="${i}" inputmode="decimal" value="${esc(x.hm[i])}" placeholder="—"></td><td data-h="${k}-${i}"></td><td data-v="${k}-${i}"></td></tr>`).join('')}
   </tbody></table></div><div id="res${k}"></div></div>`;});
- h+=`<div class="card"><h2>Por parcela</h2><div id="porParc"></div></div>`;
  h+=GRIDS.map(([pre,t,cols,rows,rl,idx])=>{const d=(s.g[pre]=s.g[pre]||[]);return `<details class="card"><summary>${t}</summary><div class="scroll"><table><thead><tr>${rl?'<th>Diámetro (cm)</th>':''}${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${Array.from({length:rows},(_,r)=>`<tr>${rl?`<td>${rl[r]}</td>`:''}${cols.map((c,j)=>`<td><input data-gp="${pre}" data-r="${r}" data-c="${j}" value="${esc((d[r]||[])[j]||'')}" style="min-width:${/obs|Especie|Modo/i.test(c)?120:70}px;text-align:left"></td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;}).join('');
  $('#v-madera').innerHTML=h;
- $$('#v-madera [data-s]').forEach(e=>e.oninput=e.onchange=()=>{s.sp[+e.dataset.k][e.dataset.s]=e.value;save();calcView();});
- $$('#v-madera [data-a]').forEach(e=>e.oninput=()=>{s.sp[+e.dataset.k][e.dataset.a][+e.dataset.i]=e.value;save();calcView();});
+ $('#selRec').onchange=e=>{recSel=+e.target.value;renderMadera();};
+ $('#bCopTodos').onclick=()=>ask(`¿Copiar las especies, densidad y porcentajes de <b>${esc(pName(pp.i))}</b> a los ${s.parcels.length} recintos de la solicitud? Se sustituyen los datos que tuvieran.`,()=>{s.parcels.forEach(p=>{p.sp=copiaSp(sp);});save();renderMadera();toast('Datos copiados a todos los recintos');});
+ $('#bCopDe').onclick=()=>{const k=$('#selCopDe').value;if(k==='')return toast('Elige el recinto del que copiar');pp.sp=copiaSp(spDe(s,s.parcels[+k]));save();renderMadera();toast('Datos copiados');};
+ $$('#v-madera [data-s]').forEach(e=>e.oninput=e.onchange=()=>{if(sp[+e.dataset.k][e.dataset.s]===e.value)return;sp[+e.dataset.k][e.dataset.s]=e.value;save();calcView();});
+ $$('#v-madera [data-a]').forEach(e=>e.oninput=()=>{sp[+e.dataset.k][e.dataset.a][+e.dataset.i]=e.value;save();calcView();});
  $$('#v-madera [data-gp]').forEach(e=>e.oninput=()=>{const g=s.g[e.dataset.gp];const r=+e.dataset.r;g[r]=g[r]||[];g[r][+e.dataset.c]=e.value;save();});
  calcView();}
-function calcView(){const s=S(),A=supTotal(s);const res=s.sp.map(sp=>calcEspecie(sp,A));
- res.forEach((r,k)=>{const box=$('#res'+k);if(!box)return;
+function calcView(){const s=S(),R=resumenSol(s);const rc=R.recs[recSel];
+ if(rc)rc.res.forEach((r,k)=>{const box=$('#res'+k);if(!box)return;
   CDS.forEach((cd,i)=>{const f=r.filas[i];$(`[data-h="${k}-${i}"]`).textContent=f&&f.h?fmt(f.h,2):'';$(`[data-v="${k}-${i}"]`).textContent=f&&f.v?fmt(f.v,3):'';});
   if(!r.ok){box.innerHTML='<p class="small">Elige especie y distancia media para calcular.</p>';return;}
-  box.innerHTML=`<div class="kpis"><div class="kpi"><span>Pies/ha</span><b>${fmt(r.N,0)}</b></div><div class="kpi"><span>Volumen existente</span><b>${fmt(r.Vha,1)}</b> m³/ha</div><div class="kpi"><span>Extracción</span><b>${fmt(r.Vext_ha,1)}</b> m³/ha</div><div class="kpi main"><span>Volumen a extraer (${fmt(A,2)} ha)</span><b>${fmt(r.Vext,1)} m³</b></div><div class="kpi"><span>Pies a extraer</span><b>${fmt(r.Next,0)}</b></div><div class="kpi"><span>Pies/ha remanentes</span><b>${fmt(r.Nrem_ha,0)}</b></div></div>${r.avisos.map(a=>`<p class="warn">⚠ ${esc(a)}</p>`).join('')||'<p class="ok">✓ Cálculo completo</p>'}`;});
- const pp=$('#porParc');if(pp)pp.innerHTML=s.parcels.length?`<div class="scroll"><table><thead><tr><th>Parcela</th><th>Sup. (ha)</th><th>Pies a extraer</th><th>Volumen a extraer (m³)</th></tr></thead><tbody>${s.parcels.map(p=>{const a=num(p.sup);let n=0,v=0;res.forEach(r=>{if(r.ok){n+=r.Next_ha*a;v+=r.Vext_ha*a;}});return `<tr><td>${esc(pName(p.i))}</td><td>${fmt(a,2)}</td><td>${fmt(n,0)}</td><td>${fmt(v,2)}</td></tr>`;}).join('')}</tbody></table></div>`:'<p class="warn">Sin parcelas seleccionadas.</p>';}
+  box.innerHTML=`<div class="kpis"><div class="kpi"><span>Pies/ha</span><b>${fmt(r.N,0)}</b></div><div class="kpi"><span>Volumen existente</span><b>${fmt(r.Vha,1)}</b> m³/ha</div><div class="kpi"><span>Extracción</span><b>${fmt(r.Vext_ha,1)}</b> m³/ha</div><div class="kpi main"><span>A extraer en el recinto (${fmt(rc.a,2)} ha)</span><b>${fmt(r.Vext,1)} m³</b></div><div class="kpi"><span>Pies a extraer</span><b>${fmt(r.Next,0)}</b></div><div class="kpi"><span>Pies/ha remanentes</span><b>${fmt(r.Nrem_ha,0)}</b></div></div>${r.avisos.map(a=>`<p class="warn">⚠ ${esc(a)}</p>`).join('')||'<p class="ok">✓ Cálculo completo</p>'}`;});
+ const box=$('#resSol');if(!box)return;
+ const warn=R.especies.length>2?`<p class="warn">⚠ Hay ${R.especies.length} especies en la solicitud y el informe solo admite dos: se incluirán ${esc(R.especies.slice(0,2).map(e=>e.nombre).join(' y '))}.</p>`:'';
+ box.innerHTML=`<div class="kpis"><div class="kpi"><span>Recintos</span><b>${s.parcels.length}</b></div><div class="kpi"><span>Superficie</span><b>${fmt(R.A,2)}</b> ha</div><div class="kpi"><span>Pies a extraer</span><b>${fmt(R.Next,0)}</b></div><div class="kpi main"><span>Volumen a extraer</span><b>${fmt(R.Vext,1)} m³</b></div></div>${warn}
+ ${s.parcels.length?`<div class="scroll"><table><thead><tr><th>Recinto</th><th>Sup. (ha)</th><th>Pies/ha</th><th>Extracción (m³/ha)</th><th>A extraer (m³)</th><th></th></tr></thead><tbody>${R.recs.map((r,k)=>`<tr data-sel="${k}" style="cursor:pointer;${k===recSel?'background:#e8eee9;font-weight:600':''}"><td>${esc(pName(r.pp.i))}</td><td>${fmt(r.a,2)}</td><td>${r.ok?fmt(r.N,0):''}</td><td>${r.ok?fmt(r.Vext_ha,1):''}</td><td>${r.ok?fmt(r.Vext,2):''}</td><td>${!r.ok?'<span class="warn">sin datos</span>':r.avisos.length?'⚠':'✓'}</td></tr>`).join('')}</tbody></table></div><p class="small">Toca un recinto para ver o cambiar sus datos de masa.</p>`:''}`;
+ $$('#resSol [data-sel]').forEach(tr=>tr.onclick=()=>{recSel=+tr.dataset.sel;renderMadera();$('#v-madera').scrollIntoView&&document.querySelector('main').scrollTo({top:0});});}
 // ---------- informe ----------
 let croquis=null;
-function renderInforme(){const s=S(),A=supTotal(s);const res=s.sp.map(sp=>calcEspecie(sp,A));const V=res.reduce((a,r)=>a+(r.ok?r.Vext:0),0);
- const falta=[];if(!s.parcels.length)falta.push('No hay parcelas seleccionadas');if(!res.some(r=>r.ok))falta.push('Falta el cálculo de madera (pestaña Madera)');res.forEach((r,k)=>r.ok&&r.avisos.forEach(a=>falta.push('Especie '+(k+1)+': '+a)));if(!s.f.exp)falta.push('Falta el nº de expediente');
- $('#v-informe').innerHTML=`<div class="card"><h2>Resumen</h2><div class="kpis"><div class="kpi"><span>Parcelas</span><b>${s.parcels.length}</b></div><div class="kpi"><span>Superficie</span><b>${fmt(A,2)}</b> ha</div><div class="kpi main"><span>Volumen a extraer</span><b>${fmt(V,1)} m³</b></div></div>${falta.map(f=>`<p class="warn">⚠ ${esc(f)}</p>`).join('')}</div>
+function renderInforme(){const s=S(),R=resumenSol(s),A=R.A,V=R.Vext;
+ const falta=[];if(!s.parcels.length)falta.push('No hay recintos seleccionados');R.recs.forEach(r=>{if(!r.ok)falta.push(pName(r.pp.i)+': falta el cálculo de madera (pestaña Madera)');r.avisos.forEach(a=>falta.push(pName(r.pp.i)+' · '+a));});if(R.especies.length>2)falta.push('Hay más de dos especies: el informe solo incluye las dos primeras');if(!s.f.exp)falta.push('Falta el nº de expediente');
+ $('#v-informe').innerHTML=`<div class="card"><h2>Resumen</h2><div class="kpis"><div class="kpi"><span>Recintos</span><b>${s.parcels.length}</b></div><div class="kpi"><span>Superficie</span><b>${fmt(A,2)}</b> ha</div><div class="kpi main"><span>Volumen a extraer</span><b>${fmt(V,1)} m³</b></div></div>${falta.map(f=>`<p class="warn">⚠ ${esc(f)}</p>`).join('')}</div>
  <div class="card"><h2>Estado final y firma</h2><div class="grid">${fieldHtml(['r','El monte quedará en',['buen','mal'],['Buen estado','Mal estado']])}
- <label class="f">Densidad final (pies/ha)<input data-f="fin_pies" value="${esc(s.f.fin_pies||'')}" placeholder="${esc(fmt(res.reduce((a,r)=>a+(r.ok?r.Nrem_ha:0),0),0))} (calculado)"></label>
+ <label class="f">Densidad final (pies/ha)<input data-f="fin_pies" value="${esc(s.f.fin_pies||'')}" placeholder="${esc(fmt(R.Nrem_ha,0))} (calculado)"></label>
  <label class="f">Fcc final (%)<input data-f="fin_fcc" value="${esc(s.f.fin_fcc||'')}"></label>
  ${fieldHtml(['a','obsA','Observaciones (1)'])}${fieldHtml(['a','obsB','Observaciones (2)'])}
  <label class="f">Lugar<input data-f="lugar" value="${esc(s.f.lugar||'')}"></label><label class="f">Fecha<input type="date" data-f="fecha" value="${esc(s.f.fecha||'')}"></label><label class="f">Agente Medioambiental<input data-f="agente" value="${esc(s.f.agente||'')}"></label></div></div>
@@ -290,11 +307,21 @@ function download(blob,name){const a=document.createElement('a');a.href=URL.crea
 $('#fImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.sols)throw new Error('formato');ask(`Importar ${d.sols.length} solicitudes. ¿Añadirlas a las actuales?`,()=>{sols=sols.concat(d.sols);save();renderAll();toast('Importadas');});}catch(err){toast('Archivo no válido');}e.target.value='';};
 $('#fKml').onchange=async e=>{const f=e.target.files[0];if(!f)return;toast('Leyendo KML…');try{const t=await f.text();const np=parseKml(t);if(!np.length)throw 0;
  ask(`El KML tiene ${np.length} parcelas. Al cargarlo se vacían las parcelas de todas las solicitudes (los demás datos se conservan). ¿Continuar?`,()=>{P=np;sols.forEach(s=>s.parcels=[]);save();try{localStorage.setItem('af_data','kml-'+Date.now());}catch(e){}buildLayers();renderAll();show('mapa');toast('KML cargado');});}catch(err){toast('No se pudo leer el KML');}e.target.value='';};
-function parseKml(t){const out=[];const pms=t.split('<Placemark').slice(1);for(const p of pms){const g=n=>{const m=p.match(new RegExp('name="'+n+'">([^<]*)<'));return m?m[1]:'';};
+function parseKml(t){const out=[];let pms=t.split('<Placemark').slice(1).map(p=>p.split('</Placemark>')[0]);
+ const gx=(p,n)=>{const m=p.match(new RegExp('name="'+n+'">([^<]*)<'));return m?m[1]:'';};const nmx=v=>v===''?'':String(parseInt(v,10));
+ // Varias capas (recintos completos + cortados): se usa la de menor superficie total y se toma la pendiente de las demás
+ const grupos={};pms.forEach(p=>{const m=p.match(/schemaUrl="#?([^"]+)"/);const k=m?m[1]:'';(grupos[k]=grupos[k]||[]).push(p);});const PEND={};
+ if(Object.keys(grupos).length>1){const sup=p=>parseFloat(gx(p,'Superficie')||gx(p,'Shape_Area'))||0;let best=null,bs=Infinity;
+  for(const k in grupos){const t2=grupos[k].reduce((a,p)=>a+sup(p),0);if(t2<bs){bs=t2;best=k;}grupos[k].forEach(p=>{const pd=gx(p,'PDTE_MEDIA');if(pd!=='')PEND[[nmx(gx(p,'POLIGONO')),nmx(gx(p,'PARCELA')),nmx(gx(p,'RECINTO'))].join('-')]=parseFloat(pd);});}
+  pms=grupos[best];}
+ for(const p of pms){const g=n=>gx(p,n);
  const polys=[];for(const poly of p.split('<Polygon>').slice(1)){const rings=[];const re=/<coordinates>([\s\S]*?)<\/coordinates>/g;let m;const body=poly.split('</Polygon>')[0];while((m=re.exec(body))){const pts=m[1].trim().split(/\s+/).map(c=>c.split(',').map(Number));const fl=[Math.round(pts[0][0]*1e6),Math.round(pts[0][1]*1e6)];for(let i=1;i<pts.length;i++){fl.push(Math.round(pts[i][0]*1e6)-Math.round(pts[i-1][0]*1e6),Math.round(pts[i][1]*1e6)-Math.round(pts[i-1][1]*1e6));}rings.push(fl);}if(rings.length)polys.push(rings);}
- if(!polys.length)continue;let area=parseFloat(g('AREA'));if(!(area>0))area=(parseFloat(g('Shape_Area'))||0)*1e4;
- let X=parseFloat(g('COORX'))||0,Y=parseFloat(g('COORY'))||0;if(!X){let best=null;polys.forEach(rs=>{const c=ringCentroid(rs[0]);if(!best||c[2]>best[2])best=c;});const u=toUtm(best[0],best[1]);X=u[0];Y=u[1];}
- out.push([g('MASA')||g('POLIGONO')||'0',g('PARCELA')||'0',g('TIPO'),Math.round(area),Math.round(X),Math.round(Y),polys]);}return out;}
+ if(!polys.length)continue;const rec=g('RECINTO');let area,X=0,Y=0;
+ if(rec){area=(parseFloat(g('Superficie'))||0)*1e4||parseFloat(g('DN_SURFACE'))||0;}
+ else{area=parseFloat(g('AREA'));if(!(area>0))area=(parseFloat(g('Shape_Area'))||0)*1e4;X=parseFloat(g('COORX'))||0;Y=parseFloat(g('COORY'))||0;}
+ if(!X){let best=null;polys.forEach(rs=>{const c=ringCentroid(rs[0]);if(!best||c[2]>best[2])best=c;});const u=toUtm(best[0],best[1]);X=u[0];Y=u[1];}
+ const nm=nmx;let pd=g('PDTE_MEDIA');if(pd===''){const pv=PEND[[nm(g('POLIGONO')||g('MASA')),nm(g('PARCELA')),nm(rec)].join('-')];if(pv!==undefined)pd=String(pv);}
+ out.push([nm(g('POLIGONO')||g('MASA')||'0'),nm(g('PARCELA')||'0'),g('USO_SIGPAC')||g('TIPO'),Math.round(area),Math.round(X),Math.round(Y),polys,nm(rec),pd===''?null:parseFloat(pd)]);}return out;}
 function ringCentroid(f){const pts=[];let x=f[0],y=f[1];pts.push([x/1e6,y/1e6]);for(let i=2;i<f.length;i+=2){x+=f[i];y+=f[i+1];pts.push([x/1e6,y/1e6]);}
  let A=0,cx=0,cy=0;for(let i=0;i<pts.length;i++){const [x1,y1]=pts[i],[x2,y2]=pts[(i+1)%pts.length];const c=x1*y2-x2*y1;A+=c;cx+=(x1+x2)*c;cy+=(y1+y2)*c;}
  if(Math.abs(A)<1e-15)return [pts[0][0],pts[0][1],0];return [cx/(3*A),cy/(3*A),Math.abs(A)/2];}
@@ -305,7 +332,7 @@ function toUtm(lon,lat,zone=30){const a=6378137,f=1/298.257222101,e2=f*(2-f),k0=
 // croquis
 const R=6378137,mx=lon=>R*lon*Math.PI/180,my=lat=>R*Math.log(Math.tan(Math.PI/4+lat*Math.PI/360));
 function loadImg(url){return new Promise((ok,ko)=>{const im=new Image();im.crossOrigin='anonymous';const t=setTimeout(()=>ko(new Error('tiempo agotado')),25000);im.onload=()=>{clearTimeout(t);ok(im);};im.onerror=()=>{clearTimeout(t);ko(new Error('sin respuesta'));};im.src=url;});}
-async function makeCroquis(){const s=S();if(!s.parcels.length){toast('No hay parcelas en la solicitud');return null;}
+async function makeCroquis(){const s=S();if(!s.parcels.length){toast('No hay recintos en la solicitud');return null;}
  const cv=$('#croq');cv.width=1600;cv.height=1130;const W=cv.width,H=cv.height,ctx=cv.getContext('2d');$('#croqMsg').textContent='Descargando ortofoto PNOA…';
  const sel=new Set(s.parcels.map(p=>p.i));let x0=1e99,y0=1e99,x1=-1e99,y1=-1e99;
  const rings=i=>decode(P[i][6]).flat();
@@ -397,12 +424,12 @@ async function orthoFromCache(ctx,bb,W,H){if(!('caches' in window)&&!navigator.o
    try{const bm=await createImageBitmap(await r.blob());const X=(x*T-C2/2-bb[0])/w*W,Y=(bb[3]-(C2/2-y*T))/w*W;ctx.drawImage(bm,X,Y,T/w*W+1,T/w*W+1);got++;}catch(e){}}
   if(got>=tot*0.8&&got>0)return true;}
  return false;}
-function renderAll(){renderSel();restyle();const v=($$('nav button.on')[0]||{}).dataset;if(v&&v.v&&v.v!=='mapa')show(v.v);$('#chip').textContent='Toca una parcela quemada para añadirla a la solicitud o quitarla.';}
+function renderAll(){renderSel();restyle();const v=($$('nav button.on')[0]||{}).dataset;if(v&&v.v&&v.v!=='mapa')show(v.v);$('#chip').textContent='Toca un recinto para añadirlo a la solicitud.';}
 (async()=>{
  $('#chip').textContent='Cargando parcelas…';
  try{const [d,t]=await Promise.all([fetch('data/parcelas.json').then(r=>{if(!r.ok)throw 0;return r.json();}),fetch('data/plantilla.json').then(r=>{if(!r.ok)throw 0;return r.json();})]);DATA=d;TPL=t;P=DATA.p;}
  catch(e){$('#chip').textContent='No se pudieron cargar los datos. Comprueba la conexión y recarga la página.';return;}
- $('#chip').textContent='Toca una parcela quemada para añadirla a la solicitud o quitarla.';
+ $('#chip').textContent='Toca un recinto para añadirlo a la solicitud.';
 load();
 try{const fp=(DATA.meta&&DATA.meta.id)||String(P.length);const prev=localStorage.getItem('af_data'); if(prev&&prev!==fp&&sols.some(s=>s.parcels.length)){sols.forEach(s=>s.parcels=[]);save();setTimeout(()=>toast('La capa de parcelas ha cambiado: vuelve a seleccionar las parcelas de cada solicitud'),800);}
  localStorage.setItem('af_data',fp);}catch(e){}

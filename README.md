@@ -2,8 +2,8 @@
 
 App web para el móvil que sirve para preparar los informes de aprovechamiento forestal de las parcelas quemadas:
 
-1. **Mapa:** se seleccionan las parcelas quemadas de cada solicitud sobre la ortofoto PNOA.
-2. **Madera:** calcula el volumen a extraer a partir de la distancia media entre pies y del % de pies y de extracción por clase diamétrica. Usa las tarifas y alturas del IFN3.
+1. **Mapa:** se seleccionan sobre la ortofoto PNOA los recintos SIGPAC de pinar de cada solicitud.
+2. **Madera:** calcula el volumen a extraer de cada recinto a partir de su distancia media entre pies y de los % de pies y de extracción por clase diamétrica. Cada recinto puede tener su propia densidad y especies. Usa las tarifas y alturas del IFN3.
 3. **Informe:** rellena el modelo de *Informe de Aprovechamiento Forestal – Modificación de Cubierta Vegetal* y lo descarga en Word, con un croquis sobre ortofoto PNOA al final.
 
 Se puede instalar en el móvil como una app (PWA). No necesita tienda de aplicaciones.
@@ -14,7 +14,7 @@ Se puede instalar en el móvil como una app (PWA). No necesita tienda de aplicac
 | --- | --- |
 | `index.html` | La app |
 | `js/core.js` | Cálculo de volúmenes (IFN3) y generación del Word |
-| `data/parcelas.json` | Parcelas quemadas (generado desde el KML) |
+| `data/parcelas.json` | Recintos SIGPAC (generado desde el KML) |
 | `data/plantilla.json` | Modelo de informe Word preparado con marcadores |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Lo necesario para instalarla en el móvil y usarla con poca cobertura |
 | `tools/kml_a_json.py` | Convierte un KML nuevo en `data/parcelas.json` |
@@ -27,7 +27,7 @@ Se puede instalar en el móvil como una app (PWA). No necesita tienda de aplicac
 3. Ve a **Settings → Pages**. En *Build and deployment* elige **Deploy from a branch**, rama **main** y carpeta **/ (root)**. Guarda.
 4. Al cabo de uno o dos minutos la app estará en `https://TU-USUARIO.github.io/aprovechamientos-incendio/`.
 
-> **Privacidad.** Con una cuenta gratuita, GitHub Pages solo publica repositorios públicos. Lo que se publica son las parcelas quemadas (datos catastrales) y el modelo de informe. Las solicitudes que se rellenan (titulares, teléfonos…) **no se suben a ningún sitio**: se guardan solo en el navegador de cada dispositivo. Si el repositorio tiene que ser privado, hace falta un plan de pago de GitHub o alojar la carpeta en un servidor propio (vale cualquiera con HTTPS).
+> **Privacidad.** Con una cuenta gratuita, GitHub Pages solo publica repositorios públicos. Lo que se publica son los recintos SIGPAC y el modelo de informe. Las solicitudes que se rellenan (titulares, teléfonos…) **no se suben a ningún sitio**: se guardan solo en el navegador de cada dispositivo. Si el repositorio tiene que ser privado, hace falta un plan de pago de GitHub o alojar la carpeta en un servidor propio (vale cualquiera con HTTPS).
 
 ## 2. Instalarla en el móvil
 
@@ -37,6 +37,24 @@ Abre la dirección de la app con cobertura y:
 - **iPhone (Safari):** botón **Compartir** → **Añadir a pantalla de inicio**.
 
 Aparecerá el icono del pino y se abrirá a pantalla completa, como una app.
+
+### Buscar recintos
+
+En el mapa se puede buscar por **polígono**, **parcela** y **recinto**. Cualquiera de los tres puede quedar en blanco: por ejemplo, solo polígono y parcela muestra todos los recintos de esa parcela.
+
+### Volumen por recinto
+
+En **Madera** hay una tabla con todos los recintos de la solicitud: superficie, pies/ha, extracción por hectárea y volumen a extraer, con el total arriba.
+
+- **Datos propios de cada recinto:** al tocar un recinto se ven y cambian sus datos de masa (especies, distancia media, % por clase diamétrica, % de extracción), así que cada recinto puede tener su propia densidad.
+- **Recintos nuevos:** copian los datos del último recinto que tenga datos, de modo que normalmente solo hay que cambiar la distancia media.
+- **Copiar datos:** **Copiar estos datos a todos los recintos** y **Copiar datos de otro recinto** sirven para rellenar rápido.
+
+En el informe:
+- **Tabla de maderas:** suma los recintos por especie. El modelo admite dos especies; si en la solicitud hay más, la app avisa.
+- **Localización:** cada recinto lleva en Observaciones su uso SIGPAC, su volumen y su densidad.
+- **Pies/ha de la vegetación y densidad final:** son medias ponderadas por superficie.
+- **Pendiente media:** si se deja en blanco, se rellena con la media del SIGPAC.
 
 ### Recortar parcelas (pastos y otras zonas que no se aprovechan)
 
@@ -84,7 +102,7 @@ Cada campo de texto tiene un botón de micrófono. Al pulsarlo se dicta en espa�
 - **Croquis:** con conexión descarga la ortofoto del IGN. Sin conexión, usa las fotos descargadas; si no hay, sale sin ortofoto.
 - **Copias:** las solicitudes se guardan en cada dispositivo. Para pasarlas a otro, usa *Informe → Exportar copia* y luego *Importar copia* en el otro.
 
-## 3. Actualizar las parcelas (otro incendio o un KML corregido)
+## 3. Actualizar los recintos (otro incendio o un KML corregido)
 
 Necesitas Python 3 en el ordenador.
 
@@ -92,7 +110,11 @@ Necesitas Python 3 en el ordenador.
 python tools/kml_a_json.py QuemadoxParcelaCatastral.kml data/parcelas.json
 ```
 
-El KML debe traer por cada recinto los campos `MASA` (polígono) y `PARCELA`, y la superficie quemada en `Shape_Area` (ha) o en `AREA` (m²). Si no trae `COORX`/`COORY`, se calculan las UTM (ETRS89, huso 30) del centro de cada recinto.
+Admite dos tipos de KML:
+
+- **Recintos SIGPAC** (el actual): campos `POLIGONO`, `PARCELA`, `RECINTO`, `USO_SIGPAC`, `Superficie` (ha) y `PDTE_MEDIA`. Las UTM se calculan en el centro de cada recinto (ETRS89, huso 30).
+  - **Si el KML trae dos capas** (recintos completos y recintos cortados por el límite del incendio), se usa la cortada, que es la de menor superficie total. La superficie se toma de su campo `Superficie`, y la pendiente media de la capa completa, emparejando por polígono, parcela y recinto.
+- **Parcelas catastrales:** `MASA`, `PARCELA` y la superficie en `Shape_Area` (ha) o `AREA` (m²).
 
 Después:
 

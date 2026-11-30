@@ -77,16 +77,33 @@ function b64bytes(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<
 function xesc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 // ---------- Valores del informe ----------
-function valoresInforme(sol,P){ // P = array de parcelas del KML
+// Datos de masa de un recinto (si no tiene propios, los generales de la solicitud)
+function spDe(sol,pp){return (pp&&pp.sp&&pp.sp.length)?pp.sp:sol.sp;}
+function copiaSp(sp){return JSON.parse(JSON.stringify(sp));}
+// Cálculo de toda la solicitud: cada recinto con su densidad y especies; totales por especie
+function resumenSol(sol){
+  var recs=sol.parcels.map(function(pp){var a=num(pp.sup),sps=spDe(sol,pp);var res=sps.map(function(s){return calcEspecie(s,a);});
+    var o={pp:pp,a:a,sp:sps,res:res,Vext:0,Next:0,Nrem_ha:0,Vha:0,Vext_ha:0,N:0,ok:false,avisos:[]};
+    res.forEach(function(r,k){if(r.ok){o.ok=true;o.Vext+=r.Vext;o.Next+=r.Next;o.Nrem_ha+=r.Nrem_ha;o.Vha+=r.Vha;o.Vext_ha+=r.Vext_ha;o.N+=r.N;r.avisos.forEach(function(x){o.avisos.push('Especie '+(k+1)+': '+x);});}});
+    return o;});
+  var A=recs.reduce(function(t,r){return t+r.a;},0),esp={},orden=[];
+  recs.forEach(function(rc){rc.res.forEach(function(r,k){if(!r.ok)return;var e=rc.sp[k].esp;
+    if(!esp[e]){esp[e]={esp:e,nombre:ESPECIES[e].nombre,Na:0,a:0,Next:0,Vext:0,hn:0,g:GRUPOS.map(function(){return {n:0,v:0,hn:0};})};orden.push(e);}
+    var o=esp[e];o.Na+=r.N*rc.a;o.a+=rc.a;o.Next+=r.Next;o.Vext+=r.Vext;o.hn+=r.hExt*r.Next;
+    r.grupos.forEach(function(g,gi){o.g[gi].n+=g.n;o.g[gi].v+=g.v;o.g[gi].hn+=g.h*g.n;});});});
+  var especies=orden.map(function(e){var o=esp[e];o.N=o.a>0?o.Na/o.a:0;o.hExt=o.Next>0?o.hn/o.Next:0;o.g.forEach(function(g){g.h=g.n>0?g.hn/g.n:0;});return o;});
+  var tot={Vext:0,Next:0,rem:0};recs.forEach(function(r){tot.Vext+=r.Vext;tot.Next+=r.Next;tot.rem+=r.Nrem_ha*r.a;});
+  return {recs:recs,A:A,especies:especies,Vext:tot.Vext,Next:tot.Next,Nrem_ha:A>0?tot.rem/A:0,ok:recs.some(function(r){return r.ok;})};
+}
+function valoresInforme(sol,P){ // P = array de recintos del KML
   var v={},f=sol.f||{},cb=sol.cb||{};Object.keys(f).forEach(function(k){v[k]=f[k];});
-  var A=supTotal(sol);v.superficie=fmt(A,2);v.exp=f.exp||'';
-  var res=sol.sp.map(function(s){return calcEspecie(s,A);});
-  [0,1].forEach(function(k){var s=sol.sp[k],r=res[k],c=k===0?1:5;
-    if(r&&r.ok){v['esp'+(k+1)]=ESPECIES[s.esp].nombre;v['esp'+(k+1)+'_pies']=fmt(r.N,0);
-      r.grupos.forEach(function(g,gi){if(g.n>0.5){v['md'+gi+'_'+c]=ESPECIES[s.esp].nombre;v['md'+gi+'_'+(c+1)]=fmt(g.n,0);v['md'+gi+'_'+(c+2)]=fmt(g.h,1);v['md'+gi+'_'+(c+3)]=fmt(g.v,2);}});
-      v['md8_'+c]=ESPECIES[s.esp].nombre;v['md8_'+(c+1)]=fmt(r.Next,0);v['md8_'+(c+2)]=fmt(r.hExt,1);v['md8_'+(c+3)]=fmt(r.Vext,2);
-    }});
-  if(!f.fin_pies){var rem=0,any=false;res.forEach(function(r){if(r&&r.ok){rem+=r.Nrem_ha;any=true;}});if(any)v.fin_pies=fmt(rem,0);}
+  var R=resumenSol(sol),A=R.A;v.superficie=fmt(A,2);v.exp=f.exp||'';
+  R.especies.slice(0,2).forEach(function(o,k){var c=k===0?1:5;
+    v['esp'+(k+1)]=o.nombre;v['esp'+(k+1)+'_pies']=fmt(o.N,0);
+    o.g.forEach(function(g,gi){if(g.n>0.5){v['md'+gi+'_'+c]=o.nombre;v['md'+gi+'_'+(c+1)]=fmt(g.n,0);v['md'+gi+'_'+(c+2)]=fmt(g.h,1);v['md'+gi+'_'+(c+3)]=fmt(g.v,2);}});
+    v['md8_'+c]=o.nombre;v['md8_'+(c+1)]=fmt(o.Next,0);v['md8_'+(c+2)]=fmt(o.hExt,1);v['md8_'+(c+3)]=fmt(o.Vext,2);});
+  if(!f.fin_pies&&R.ok)v.fin_pies=fmt(R.Nrem_ha,0);
+  if(!f.pendiente){var pa=0,aa=0;sol.parcels.forEach(function(pp){var q=P[pp.i];if(q&&q[8]!==undefined&&q[8]!==null&&q[8]!==''){var a=num(pp.sup);pa+=num(q[8])/10*a;aa+=a;}});if(aa>0)v.pendiente=fmt(pa/aa,1);}
   // fecha
   if(f.fecha){var p=f.fecha.split('-');v.anio=p[0];v.mes=MESES[parseInt(p[1],10)-1];v.dia=String(parseInt(p[2],10));}
   if(!v.lugar)v.lugar='______________';if(!v.dia)v.dia='__';if(!v.mes)v.mes='___________';if(!v.anio)v.anio='____';
@@ -98,13 +115,14 @@ function valoresInforme(sol,P){ // P = array de parcelas del KML
     sumCols.forEach(function(c){if(sums[c])v[tot+c]=fmt(sums[c],c===1&&pre==='de'?2:0).replace(/^0$/,'');});}
   grid('le',5,[0,1,2,3,4,5],'lt0_',[1,2,3,4]);grid('re',4,[1,2,3,4,5,6],'re4_',[1,2,4,5]);
   grid('co',6,[1,2,3,4,5,6],'co6_',[1,2,4,5]);grid('de',3,[0,1,2],'dt0_',[1]);
-  v._cb=cb;v._res=res;v._A=A;
-  // localización
-  var r1=res[0],r2=res[1];
-  v._loc=sol.parcels.map(function(pp){var q=P[pp.i];var s=num(pp.sup);var vol=0;
-    if(r1&&r1.ok)vol+=r1.Vext_ha*s;if(r2&&r2.ok)vol+=r2.Vext_ha*s;
-    var obs=[];if(vol>0)obs.push('Vol. a extraer: '+fmt(vol,2)+' m³');if(pp.obs)obs.push(pp.obs);
-    return {pol:String(parseInt(q[0],10)),par:String(parseInt(q[1],10)),rec:pp.rec||'',sup:fmt(s,2),x:fmt(q[4],0),y:fmt(q[5],0),obs:obs.join('. ')};});
+  v._cb=cb;v._R=R;v._A=A;
+  // localización: un renglón por recinto
+  v._loc=R.recs.map(function(rc){var pp=rc.pp,q=P[pp.i];
+    var obs=[];if(q[2]&&/^[A-Z]{2}$/.test(q[2]))obs.push('Uso SIGPAC '+q[2]);
+    if(rc.Vext>0)obs.push('Vol. a extraer: '+fmt(rc.Vext,2)+' m³ ('+rc.sp.map(function(s,k){return rc.res[k].ok?ESPECIES[s.esp].nombre+', '+fmt(rc.res[k].N,0)+' pies/ha':'';}).filter(Boolean).join('; ')+')');
+    if(pp.cuts&&pp.cuts.length&&pp.excl>0)obs.push('Recortado: excluidas '+fmt(pp.excl,2)+' ha');if(pp.obs)obs.push(pp.obs);
+    var rec=(q[7]!==undefined&&q[7]!==null&&q[7]!=='')?String(parseInt(q[7],10)):(pp.rec||'');
+    return {pol:String(parseInt(q[0],10)),par:String(parseInt(q[1],10)),rec:rec,sup:fmt(rc.a,2),x:fmt(pp.ux||q[4],0),y:fmt(pp.uy||q[5],0),obs:obs.join('. ')};});
   return v;
 }
 
@@ -126,7 +144,7 @@ function buildDocx(TPL,sol,P,img){ // img: {bytes:Uint8Array,w,h} o null
     xml=xml.replace('<w:r><w:t>{{CROQUIS}}</w:t></w:r>',dr);
     rels=rels.replace('</Relationships>','<Relationship Id="rIdCroquis" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/croquis.jpg"/></Relationships>');
     files.push({name:'word/media/croquis.jpg',data:img.bytes});
-    v.croquis_pie='Superficie quemada a aprovechar (rojo) sobre ortofoto PNOA máxima actualidad © IGN-CNIG. Superficie total: '+fmt(v._A,2)+' ha.';
+    v.croquis_pie='Recintos a aprovechar (rojo) sobre ortofoto PNOA máxima actualidad © IGN-CNIG. Superficie total: '+fmt(v._A,2)+' ha.'+(sol.parcels.some(function(p){return p.cuts&&p.cuts.length;})?' Rayado gris: zonas excluidas del aprovechamiento.':'');
   }else{xml=xml.replace('<w:r><w:t>{{CROQUIS}}</w:t></w:r>','');v.croquis_pie='';}
   xml=xml.replace(/\{\{(\w+)\}\}/g,function(m,k){return xesc(v[k]);});
   Object.keys(TPL).forEach(function(n){
@@ -138,4 +156,4 @@ function buildDocx(TPL,sol,P,img){ // img: {bytes:Uint8Array,w,h} o null
   files.sort(function(x,y){return (x.name==='[Content_Types].xml'?-1:0)-(y.name==='[Content_Types].xml'?-1:0);});
   return zipStore(files);
 }
-if(typeof module!=='undefined')module.exports={buildDocx:buildDocx,calcEspecie:calcEspecie,nuevaEspecie:nuevaEspecie,valoresInforme:valoresInforme,CDS:CDS};
+if(typeof module!=='undefined')module.exports={resumenSol:resumenSol,spDe:spDe,buildDocx:buildDocx,calcEspecie:calcEspecie,nuevaEspecie:nuevaEspecie,valoresInforme:valoresInforme,CDS:CDS};
