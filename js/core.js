@@ -126,7 +126,34 @@ function valoresInforme(sol,P){ // P = array de recintos del KML
   return v;
 }
 
-function buildDocx(TPL,sol,P,img){ // img: {bytes:Uint8Array,w,h} o null
+function dibujo(rid,id,cx,cy,nombre){
+  return '<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+id+'" name="'+nombre+'"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="'+id+'" name="'+nombre+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+rid+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+}
+// Anexo fotográfico: tabla de dos columnas; fila de fotos y, debajo, fila de pies de foto
+function anexoFotos(fotos,P,sol){
+  var COLW=4961,MAXW=Math.round((COLW-260)*635),MAXH=3420000; // ~8,3 cm de ancho, 9,5 cm de alto como máximo
+  var bd='<w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:left w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:right w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="808080"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="808080"/></w:tblBorders>';
+  var x='<w:p><w:pPr><w:pStyle w:val="Ttulo2"/><w:pageBreakBefore/></w:pPr><w:r><w:rPr><w:shd w:val="clear" w:color="auto" w:fill="D2D2D2"/></w:rPr><w:t>ANEXO FOTOGRÁFICO</w:t></w:r></w:p>';
+  x+='<w:tbl><w:tblPr><w:tblW w:w="'+(2*COLW)+'" w:type="dxa"/><w:jc w:val="center"/>'+bd+'<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="'+COLW+'"/><w:gridCol w:w="'+COLW+'"/></w:tblGrid>';
+  var rels=[];
+  function celda(cont){return '<w:tc><w:tcPr><w:tcW w:w="'+COLW+'" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>'+cont+'</w:tc>';}
+  for(var k=0;k<fotos.length;k+=2){
+    var par=[fotos[k],fotos[k+1]],fila1='',fila2='';
+    par.forEach(function(f,j){var n=k+j+1;
+      if(!f){fila1+=celda('<w:p/>');fila2+=celda('<w:p/>');return;}
+      var esc=Math.min(MAXW/f.w,MAXH/f.h),cx=Math.round(f.w*esc),cy=Math.round(f.h*esc),rid='rIdFoto'+n;
+      rels.push({rid:rid,name:'word/media/foto_'+n+'.jpg',data:f.bytes});
+      fila1+=celda('<w:p><w:pPr><w:keepNext/><w:spacing w:before="60" w:after="60"/><w:jc w:val="center"/></w:pPr>'+dibujo(rid,9100+n,cx,cy,'Foto '+n)+'</w:p>');
+      var co=(f.x!=null&&f.y!=null)?' · X: '+fmt(f.x,0)+'  Y: '+fmt(f.y,0)+' (ETRS89 UTM 30N)':'';
+      var desc=(f.desc||'').trim();
+      fila2+=celda('<w:p><w:pPr><w:spacing w:before="40" w:after="40"/><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">Foto '+n+co+(desc?'. ':'')+'</w:t></w:r>'+(desc?'<w:r><w:rPr><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">'+xesc(desc)+'</w:t></w:r>':'')+'</w:p>');
+    });
+    x+='<w:tr><w:trPr><w:cantSplit/></w:trPr>'+fila1+'</w:tr><w:tr><w:trPr><w:cantSplit/></w:trPr>'+fila2+'</w:tr>';
+  }
+  x+='</w:tbl>';
+  return {xml:x,rels:rels};
+}
+function buildDocx(TPL,sol,P,img,fotos){ // img: {bytes:Uint8Array,w,h} o null; fotos: [{bytes,w,h,desc,i}]
   var v=valoresInforme(sol,P);var enc=new TextEncoder();
   var xml=TPL['word/document.xml'].t;
   // filas de localización (mínimo 3)
@@ -140,13 +167,18 @@ function buildDocx(TPL,sol,P,img){ // img: {bytes:Uint8Array,w,h} o null
   var rels=TPL['word/_rels/document.xml.rels'].t,files=[];
   if(img){
     var cx=6120000,cy=Math.round(cx*img.h/img.w);
-    var dr='<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="9001" name="Croquis"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="9001" name="croquis.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdCroquis"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+    var dr=dibujo('rIdCroquis',9001,cx,cy,'croquis.jpg');
     xml=xml.replace('<w:r><w:t>{{CROQUIS}}</w:t></w:r>',dr);
     rels=rels.replace('</Relationships>','<Relationship Id="rIdCroquis" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/croquis.jpg"/></Relationships>');
     files.push({name:'word/media/croquis.jpg',data:img.bytes});
-    v.croquis_pie='Recintos a aprovechar (rojo) sobre ortofoto PNOA máxima actualidad © IGN-CNIG. Superficie total: '+fmt(v._A,2)+' ha.'+(sol.parcels.some(function(p){return p.cuts&&p.cuts.length;})?' Rayado gris: zonas excluidas del aprovechamiento.':'');
+    v.croquis_pie='Recintos a aprovechar (rojo) sobre ortofoto PNOA máxima actualidad © IGN-CNIG. Superficie total: '+fmt(v._A,2)+' ha.'+(sol.parcels.some(function(p){return p.cuts&&p.cuts.length;})?' Rayado gris: zonas excluidas del aprovechamiento.':'')+((sol.fotos||[]).some(function(f){return f.lat!=null;})?' Los números indican la posición de las fotos del anexo fotográfico.':'');
   }else{xml=xml.replace('<w:r><w:t>{{CROQUIS}}</w:t></w:r>','');v.croquis_pie='';}
-  xml=xml.replace(/\{\{(\w+)\}\}/g,function(m,k){return xesc(v[k]);});
+  // anexo fotográfico (después de la firma y del croquis)
+  var marca='<w:p><w:r><w:t>{{ANEXO_FOTOS}}</w:t></w:r></w:p>';
+  if(fotos&&fotos.length){var an=anexoFotos(fotos,P,sol);
+    an.rels.forEach(function(r){rels=rels.replace('</Relationships>','<Relationship Id="'+r.rid+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="'+r.name.replace('word/','')+'"/></Relationships>');files.push({name:r.name,data:r.data});});
+    xml=xml.replace(marca,'\u0001FOTOS\u0001');xml=xml.replace(/\{\{(\w+)\}\}/g,function(m,k){return xesc(v[k]);});xml=xml.replace('\u0001FOTOS\u0001',an.xml);}
+  else{xml=xml.replace(marca,'');xml=xml.replace(/\{\{(\w+)\}\}/g,function(m,k){return xesc(v[k]);});}
   Object.keys(TPL).forEach(function(n){
     if(n==='word/document.xml')files.unshift({name:n,data:enc.encode(xml)});
     else if(n==='word/_rels/document.xml.rels')files.push({name:n,data:enc.encode(rels)});
@@ -156,4 +188,4 @@ function buildDocx(TPL,sol,P,img){ // img: {bytes:Uint8Array,w,h} o null
   files.sort(function(x,y){return (x.name==='[Content_Types].xml'?-1:0)-(y.name==='[Content_Types].xml'?-1:0);});
   return zipStore(files);
 }
-if(typeof module!=='undefined')module.exports={resumenSol:resumenSol,spDe:spDe,buildDocx:buildDocx,calcEspecie:calcEspecie,nuevaEspecie:nuevaEspecie,valoresInforme:valoresInforme,CDS:CDS};
+if(typeof module!=='undefined')module.exports={anexoFotos:anexoFotos,resumenSol:resumenSol,spDe:spDe,buildDocx:buildDocx,calcEspecie:calcEspecie,nuevaEspecie:nuevaEspecie,valoresInforme:valoresInforme,CDS:CDS};

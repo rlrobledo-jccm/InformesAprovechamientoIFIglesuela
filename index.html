@@ -21,7 +21,7 @@ header{position:fixed;top:0;left:0;right:0;z-index:1001;background:var(--g);colo
 header h1{font-size:15px;margin:0;white-space:nowrap;font-weight:700}
 header select{flex:1;font-size:15px;padding:8px;border-radius:8px;border:0;background:#fff;color:var(--ink);height:40px}
 header button{height:40px;border:0;border-radius:8px;background:var(--fire);color:#fff;font-weight:700;padding:0 12px;font-size:15px}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:1001;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:1001;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
 nav button{border:0;background:none;padding:10px 4px 12px;font-size:13px;color:var(--mut);font-weight:600;min-height:54px}
 nav button b{display:block;font-size:18px;line-height:1.1}
 nav button.on{color:var(--g);box-shadow:inset 0 3px 0 var(--g)}
@@ -68,6 +68,15 @@ canvas#croq{width:100%;border-radius:8px;background:#ddd;display:block}
 .cbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.cbtns .btn{height:40px;padding:0 10px;font-size:14px}
 .seg{display:flex;margin:8px 0;border:1.5px solid var(--g);border-radius:8px;overflow:hidden}.seg button{flex:1;border:0;background:#fff;color:var(--g);padding:6px 4px;font-size:13px;font-weight:600;min-height:40px}.seg button.on{background:var(--g);color:#fff}
 .btn:disabled{opacity:.4}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.foto{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.foto img{width:100%;height:220px;object-fit:contain;background:#222;display:block}
+.foto .fb{padding:10px;display:flex;flex-direction:column;gap:8px}
+.foto .fb .acts{display:flex;gap:6px}.foto .fb .acts button{flex:1;height:40px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:15px}
+.foto textarea,.foto select{font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%;font-family:inherit}
+.foto textarea{min-height:64px}
+.leaflet-tooltip.ftip{background:none;border:0;box-shadow:none;color:#1f3d2b;font-weight:800;font-size:13px;padding:0}.leaflet-tooltip.ftip::before{display:none}
+.fcoord{font-size:14px;color:var(--ink)}.fcoord.no{color:#b3261e}
 </style>
 </head>
 <body>
@@ -76,14 +85,15 @@ canvas#croq{width:100%;border-radius:8px;background:#ddd;display:block}
  <section class="view on" id="v-mapa">
   <div id="map"></div>
   <div class="mapbar"><input id="qPol" inputmode="numeric" placeholder="Políg."><input id="qPar" inputmode="numeric" placeholder="Parcela"><input id="qRec" inputmode="numeric" placeholder="Recinto"><button id="bBuscar">Buscar</button><button id="bCapa" class="btn sec" style="background:#fff">Mapa</button><button id="bGps" class="btn sec" style="background:#fff">◎</button><button id="bOff" class="btn sec" style="background:#fff" title="Descargar ortofoto para usar sin conexión" aria-label="Descargar ortofoto para usar sin conexión">⤓ Foto</button></div>
-  <div class="legend"><div><i style="border-color:#ffb000"></i>Recintos</div><div><i style="border-color:#ff2a00;background:rgba(255,42,0,.35)"></i>Esta solicitud</div><div><i style="border-color:#3aa0ff;background:rgba(58,160,255,.25)"></i>Otras</div><div><i style="border-color:#fff;border-style:dashed;background:rgba(85,85,85,.6)"></i>Excluido</div></div>
+  <div class="legend"><div><i style="border-color:#ffb000"></i>Recintos</div><div><i style="border-color:#ff2a00;background:rgba(255,42,0,.35)"></i>Esta solicitud</div><div><i style="border-color:#3aa0ff;background:rgba(58,160,255,.25)"></i>Otras</div><div><i style="border-color:#fff;border-style:dashed;background:rgba(85,85,85,.6)"></i>Excluido</div><div><i style="border-color:#1f3d2b;border-radius:50%;background:#fff"></i>Foto</div></div>
   <div class="chip" id="chip">Toca un recinto para añadirlo a la solicitud.</div>
  </section>
  <section class="view" id="v-datos"></section>
  <section class="view" id="v-madera"></section>
+ <section class="view" id="v-fotos"></section>
  <section class="view" id="v-informe"></section>
 </main>
-<nav><button data-v="mapa" class="on"><b>◱</b>Mapa</button><button data-v="datos"><b>✎</b>Datos</button><button data-v="madera"><b>▲</b>Madera</button><button data-v="informe"><b>▤</b>Informe</button></nav>
+<nav><button data-v="mapa" class="on"><b>◱</b>Mapa</button><button data-v="datos"><b>✎</b>Datos</button><button data-v="madera"><b>▲</b>Madera</button><button data-v="fotos"><b>◉</b>Fotos</button><button data-v="informe"><b>▤</b>Informe</button></nav>
 <div class="modal" id="modal"><div class="box"><div id="mTxt"></div><div class="acts"><button class="btn sec" id="mNo">Cancelar</button><button class="btn" id="mSi">Aceptar</button></div></div></div>
 <div class="modal" id="offl"><div class="box"><h2 style="margin:0 0 6px;font-size:18px;color:var(--g)">Ortofoto sin conexión</h2>
 <div class="small">Descarga ahora, con cobertura, la ortofoto PNOA de la zona. Después se verá en el mapa y servirá para el croquis aunque no haya conexión.</div>
@@ -97,7 +107,7 @@ canvas#croq{width:100%;border-radius:8px;background:#ddd;display:block}
 <input type="file" id="fKml" accept=".kml" hidden>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>var NOMAP=!window.L;if(NOMAP){(function(){var me=function(){return o;},o;o={addTo:me,on:me,setView:me,fitBounds:me,invalidateSize:me,removeLayer:me,setStyle:me,setLatLng:me,extend:me,hasLayer:function(){return true;},isValid:function(){return false;},clearLayers:function(){return o;},getBounds:function(){return o;}};
-window.L={map:me,tileLayer:me,polygon:me,canvas:me,latLngBounds:me,circleMarker:me,layerGroup:me,control:{zoom:me}};})();}</script>
+window.L={map:me,tileLayer:me,polygon:me,canvas:me,latLngBounds:me,circleMarker:me,layerGroup:me,control:{zoom:me}};o.bindTooltip=me;})();}</script>
 <script>var DATA=null,TPL=null;</script>
 <script src="js/core.js"></script>
 <script>
@@ -122,7 +132,7 @@ $('#bNueva').onclick=()=>{sols.push(nuevaSol());cur=sols.length-1;save();renderA
 // ---------- navegación ----------
 $$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 function show(v){if(!sols.length)return;$$('nav button').forEach(x=>x.classList.toggle('on',x.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
- if(v==='mapa')setTimeout(()=>map.invalidateSize(),50);if(v==='madera')renderMadera();if(v==='informe')renderInforme();if(v==='datos')renderDatos();}
+ if(v==='mapa')setTimeout(()=>map.invalidateSize(),50);if(v==='fotos')renderFotos();if(v==='madera')renderMadera();if(v==='informe')renderInforme();if(v==='datos')renderDatos();}
 // ---------- mapa ----------
 const map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([39.6,-4.9],12);
 L.control.zoom({position:'bottomleft'}).addTo(map);
@@ -140,7 +150,7 @@ function buildLayers(){layers.forEach(l=>l&&map.removeLayer(l));layers=P.map((q,
 const cutLayer=L.layerGroup().addTo(map);
 function drawCuts(){cutLayer.clearLayers();sols.forEach(s=>s.parcels.forEach(p=>(p.cuts||[]).forEach(c=>{const ll=c.r.map(([lo,la])=>[la,lo]);
  L.polygon(ll,c.t==='ex'?{renderer:rend,interactive:false,color:'#fff',weight:1.5,dashArray:'5 4',fillColor:'#555',fillOpacity:.6}:{renderer:rend,interactive:false,color:'#7CFC00',weight:2.5,dashArray:'5 4',fill:false}).addTo(cutLayer);})));}
-function restyle(){layers.forEach((l,i)=>l.setStyle(styleFor(i)));drawCuts();}
+function restyle(){layers.forEach((l,i)=>l.setStyle(styleFor(i)));drawCuts();if(typeof drawFotos==='function')drawFotos();}
 const ha=i=>P[i][3]/10000;
 const pName=i=>'Pol. '+parseInt(P[i][0],10)+' · Parc. '+parseInt(P[i][1],10)+(P[i][7]?' · Rec. '+P[i][7]:'')+(/^[A-Z]{2}$/.test(P[i][2]||'')?' ('+P[i][2]+')':P[i][2]==='X'?' (dominio público)':'');
 const fmtHa=h=>h.toFixed(2).replace('.',',');
@@ -170,7 +180,12 @@ function renderDraw(){const d=drawing;d.g.clearLayers();const ex=d.t==='ex';
  $('#dCancel').onclick=()=>{map.removeLayer(d.g);drawing=null;chipIn(d.i);};
  $('#dGps').onclick=()=>{if(!navigator.geolocation)return toast('Ubicación no disponible');toast('Obteniendo posición…');navigator.geolocation.getCurrentPosition(p=>{if(!drawing)return;drawing.pts.push([p.coords.latitude,p.coords.longitude]);renderDraw();},()=>toast('No se pudo obtener la ubicación'),{enableHighAccuracy:true,timeout:15000,maximumAge:0});};
  $('#dOk').onclick=applyCut;}
-map.on('click',e=>{if(drawing){drawing.pts.push([e.latlng.lat,e.latlng.lng]);renderDraw();}});
+let situando=null;
+map.on('click',e=>{if(drawing){drawing.pts.push([e.latlng.lat,e.latlng.lng]);renderDraw();return;}
+ if(situando!==null){const f=S().fotos[situando];if(f){f.lat=+e.latlng.lat.toFixed(7);f.lon=+e.latlng.lng.toFixed(7);f.src='mapa';save();drawFotos();toast('Foto '+(situando+1)+' situada en el mapa');}situando=null;$('#chip').textContent='Toca un recinto para añadirlo a la solicitud.';show('fotos');}});
+const fotoLayer=L.layerGroup().addTo(map);
+function drawFotos(){fotoLayer.clearLayers();(S().fotos||[]).forEach((f,k)=>{if(f.lat==null)return;
+ L.circleMarker([f.lat,f.lon],{renderer:rend,interactive:false,radius:11,color:'#1f3d2b',weight:3,fillColor:'#fff',fillOpacity:1}).bindTooltip(String(k+1),{permanent:true,direction:'center',className:'ftip'}).addTo(fotoLayer);});}
 function applyCut(){const d=drawing,p=S().parcels.find(q=>q.i===d.i);if(!p)return;
  const prev=(p.cuts||[]).slice();p.cuts=prev.concat([{t:d.t,r:d.pts.map(([la,lo])=>[+lo.toFixed(7),+la.toFixed(7)])}]);
  const before=prev.length?cutStats(Object.assign({},p,{cuts:prev})).a:P[d.i][3];const st=cutStats(p);
@@ -283,11 +298,59 @@ function calcView(){const s=S(),R=resumenSol(s);const rc=R.recs[recSel];
  box.innerHTML=`<div class="kpis"><div class="kpi"><span>Recintos</span><b>${s.parcels.length}</b></div><div class="kpi"><span>Superficie</span><b>${fmt(R.A,2)}</b> ha</div><div class="kpi"><span>Pies a extraer</span><b>${fmt(R.Next,0)}</b></div><div class="kpi main"><span>Volumen a extraer</span><b>${fmt(R.Vext,1)} m³</b></div></div>${warn}
  ${s.parcels.length?`<div class="scroll"><table><thead><tr><th>Recinto</th><th>Sup. (ha)</th><th>Pies/ha</th><th>Extracción (m³/ha)</th><th>A extraer (m³)</th><th></th></tr></thead><tbody>${R.recs.map((r,k)=>`<tr data-sel="${k}" style="cursor:pointer;${k===recSel?'background:#e8eee9;font-weight:600':''}"><td>${esc(pName(r.pp.i))}</td><td>${fmt(r.a,2)}</td><td>${r.ok?fmt(r.N,0):''}</td><td>${r.ok?fmt(r.Vext_ha,1):''}</td><td>${r.ok?fmt(r.Vext,2):''}</td><td>${!r.ok?'<span class="warn">sin datos</span>':r.avisos.length?'⚠':'✓'}</td></tr>`).join('')}</tbody></table></div><p class="small">Toca un recinto para ver o cambiar sus datos de masa.</p>`:''}`;
  $$('#resSol [data-sel]').forEach(tr=>tr.onclick=()=>{recSel=+tr.dataset.sel;renderMadera();$('#v-madera').scrollIntoView&&document.querySelector('main').scrollTo({top:0});});}
+// ---------- fotos ----------
+const IDB=(()=>{let dbp=null;const open=()=>dbp||(dbp=new Promise((ok,ko)=>{const r=indexedDB.open('aprov-fotos',1);r.onupgradeneeded=()=>r.result.createObjectStore('fotos');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error);}));
+ const tx=(m,fn)=>open().then(db=>new Promise((ok,ko)=>{const t=db.transaction('fotos',m),st=t.objectStore('fotos');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>ko(t.error);}));
+ return {get:k=>tx('readonly',st=>st.get(k)),put:(k,v)=>tx('readwrite',st=>st.put(v,k)),del:k=>tx('readwrite',st=>st.delete(k))};})();
+const urlCache={};
+async function fotoUrl(id){if(urlCache[id])return urlCache[id];const r=await IDB.get(id);if(!r)return '';return urlCache[id]=URL.createObjectURL(r.blob);}
+// Lee la posición GPS guardada en la foto (EXIF), si la tiene
+function exifGps(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+ while(o+4<v.byteLength){const m=v.getUint16(o);if(m===0xFFDA)break;const len=v.getUint16(o+2);
+  if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,g16=p=>v.getUint16(p,le),g32=p=>v.getUint32(p,le);
+   const ifd0=t+g32(t+4);let gps=null;for(let i=0;i<g16(ifd0);i++){const e=ifd0+2+i*12;if(g16(e)===0x8825)gps=t+g32(e+8);}if(!gps)return null;
+   const r={};for(let i=0;i<g16(gps);i++){const e=gps+2+i*12,tag=g16(e);
+    if(tag===1||tag===3)r[tag]=String.fromCharCode(v.getUint8(e+8));
+    if(tag===2||tag===4){const p=t+g32(e+8);let d=0;for(let k=0;k<3;k++){const n=g32(p+k*8),dn=g32(p+k*8+4);d+=(dn?n/dn:0)/Math.pow(60,k);}r[tag]=d;}}
+   if(r[2]==null||r[4]==null||(!r[2]&&!r[4]))return null;return {lat:(r[1]==='S'?-1:1)*r[2],lon:(r[3]==='W'?-1:1)*r[4]};}
+  o+=2+len;}}catch(e){}return null;}
+let posCamara=null;
+function pedirPosicion(){return new Promise(ok=>{if(!navigator.geolocation)return ok(null);navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()}),()=>ok(null),{enableHighAccuracy:true,timeout:20000,maximumAge:30000});});}
+async function prepararFoto(file){const bm=await createImageBitmap(file);const M=1600,k=Math.min(1,M/Math.max(bm.width,bm.height));
+ const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));let gps=null;try{gps=exifGps(await file.slice(0,262144).arrayBuffer());}catch(e){}return {blob,w:c.width,h:c.height,gps};}
+async function anadirFotos(files,camara){const s=S();s.fotos=s.fotos||[];let n=0;if(camara&&posCamara&&posCamara.then)posCamara=await posCamara;
+ for(const file of files){try{toast('Guardando foto '+(++n)+' de '+files.length+'…');const r=await prepararFoto(file);const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  await IDB.put(id,{blob:r.blob,w:r.w,h:r.h});const ent={id,desc:'',w:r.w,h:r.h};
+  if(r.gps){ent.lat=+r.gps.lat.toFixed(7);ent.lon=+r.gps.lon.toFixed(7);ent.src='gps';}else if(camara&&posCamara){ent.lat=+posCamara.lat.toFixed(7);ent.lon=+posCamara.lon.toFixed(7);ent.src='posición';}
+  s.fotos.push(ent);save();}catch(e){toast('No se pudo guardar una foto');}}
+ renderFotos();toast(files.length===1?'Foto añadida':files.length+' fotos añadidas');}
+function renderFotos(){const s=S();s.fotos=s.fotos||[];
+ const opts=i=>`<option value="">Sin recinto</option>${s.parcels.map(p=>`<option value="${p.i}" ${String(p.i)===String(i)?'selected':''}>${esc(pName(p.i))}</option>`).join('')}`;
+ $('#v-fotos').innerHTML=`<div class="card"><h2>Fotos de la solicitud</h2><div class="small">Si hay fotos, el informe lleva al final un anexo fotográfico (dos fotos por fila; debajo, número, coordenadas y descripción) y las fotos se marcan con su número en el croquis. La posición se toma del GPS de la foto o del móvil al hacerla; si falta, usa «Mi posición» o «Situar en el mapa».</div>
+ <div class="cbtns"><button class="btn" id="bCam">📷 Hacer foto</button><button class="btn sec" id="bGal">Añadir de la galería</button></div>
+ <input type="file" id="fCam" accept="image/*" capture="environment" hidden><input type="file" id="fGal" accept="image/*" multiple hidden></div>
+ ${s.fotos.length?`<div class="fgrid">${s.fotos.map((f,k)=>`<div class="foto"><img data-fimg="${esc(f.id)}" alt="Foto ${k+1}"><div class="fb"><b>Foto ${k+1}</b>
+  <div class="fcoord ${f.lat==null?'no':''}">${f.lat==null?'⚠ Sin coordenadas':`X ${fmt(toUtm(f.lon,f.lat)[0],0)} · Y ${fmt(toUtm(f.lon,f.lat)[1],0)} <span class="small">(${esc(f.src==='gps'?'GPS de la foto':f.src==='mapa'?'situada en el mapa':'posición del móvil')})</span>`}</div>
+  <div class="acts"><button data-fpos="${k}">◎ Mi posición</button><button data-fmap="${k}">Situar en el mapa</button></div>
+  <textarea data-fdesc="${k}" placeholder="Descripción (aparece como pie de foto)">${esc(f.desc||'')}</textarea>
+  <div class="acts"><button data-fup="${k}" ${k?'':'disabled'} aria-label="Subir">↑</button><button data-fdn="${k}" ${k<s.fotos.length-1?'':'disabled'} aria-label="Bajar">↓</button><button data-fdel="${k}" style="color:#b3261e" aria-label="Borrar">Borrar</button></div></div></div>`).join('')}</div>`:'<p class="small">Todavía no hay fotos en esta solicitud.</p>'}`;
+ $('#bCam').onclick=()=>{posCamara=pedirPosicion();$('#fCam').click();};$('#bGal').onclick=()=>$('#fGal').click();
+ $('#fCam').onchange=e=>{const fl=[...e.target.files];e.target.value='';if(fl.length)anadirFotos(fl,true);};$('#fGal').onchange=e=>{const fl=[...e.target.files];e.target.value='';if(fl.length)anadirFotos(fl);};
+ $$('[data-fimg]').forEach(async im=>{im.src=await fotoUrl(im.dataset.fimg);});
+ $$('[data-fdesc]').forEach(e=>e.oninput=()=>{s.fotos[+e.dataset.fdesc].desc=e.value;save();});
+ $$('[data-fpos]').forEach(e=>e.onclick=async()=>{toast('Obteniendo posición…');const p=await pedirPosicion();if(!p)return toast('No se pudo obtener la ubicación');const f=s.fotos[+e.dataset.fpos];f.lat=+p.lat.toFixed(7);f.lon=+p.lon.toFixed(7);f.src='posición';save();renderFotos();});
+ $$('[data-fmap]').forEach(e=>e.onclick=()=>{situando=+e.dataset.fmap;show('mapa');const f=s.fotos[situando];if(f.lat!=null)map.setView([f.lat,f.lon],17);$('#chip').innerHTML=`<b>Situar la foto ${situando+1}</b><br>Toca el mapa en el punto donde se hizo la foto. <div class="cbtns"><button class="btn sec" id="bSitNo">Cancelar</button></div>`;$('#bSitNo').onclick=()=>{situando=null;show('fotos');};});
+ const mv=(k,d)=>{const a=s.fotos;[a[k],a[k+d]]=[a[k+d],a[k]];save();renderFotos();drawFotos();};
+ $$('[data-fup]').forEach(e=>e.onclick=()=>mv(+e.dataset.fup,-1));$$('[data-fdn]').forEach(e=>e.onclick=()=>mv(+e.dataset.fdn,1));
+ $$('[data-fdel]').forEach(e=>e.onclick=()=>ask('¿Borrar la foto '+(+e.dataset.fdel+1)+'?',async()=>{const f=s.fotos.splice(+e.dataset.fdel,1)[0];save();drawFotos();try{await IDB.del(f.id);}catch(x){}renderFotos();}));}
+async function fotosParaWord(s){const out=[];for(const f of (s.fotos||[])){const r=await IDB.get(f.id).catch(()=>null);if(!r)continue;const u=f.lat!=null?toUtm(f.lon,f.lat):null;out.push({bytes:new Uint8Array(await r.blob.arrayBuffer()),w:r.w,h:r.h,desc:f.desc,x:u?u[0]:null,y:u?u[1]:null});}return out;}
+const b64=async blob=>{const b=new Uint8Array(await blob.arrayBuffer());let s2='';for(let i=0;i<b.length;i+=0x8000)s2+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s2);};
 // ---------- informe ----------
 let croquis=null;
 function renderInforme(){const s=S(),R=resumenSol(s),A=R.A,V=R.Vext;
- const falta=[];if(!s.parcels.length)falta.push('No hay recintos seleccionados');R.recs.forEach(r=>{if(!r.ok)falta.push(pName(r.pp.i)+': falta el cálculo de madera (pestaña Madera)');r.avisos.forEach(a=>falta.push(pName(r.pp.i)+' · '+a));});if(R.especies.length>2)falta.push('Hay más de dos especies: el informe solo incluye las dos primeras');if(!s.f.exp)falta.push('Falta el nº de expediente');
- $('#v-informe').innerHTML=`<div class="card"><h2>Resumen</h2><div class="kpis"><div class="kpi"><span>Recintos</span><b>${s.parcels.length}</b></div><div class="kpi"><span>Superficie</span><b>${fmt(A,2)}</b> ha</div><div class="kpi main"><span>Volumen a extraer</span><b>${fmt(V,1)} m³</b></div></div>${falta.map(f=>`<p class="warn">⚠ ${esc(f)}</p>`).join('')}</div>
+ const falta=[];if(!s.parcels.length)falta.push('No hay recintos seleccionados');R.recs.forEach(r=>{if(!r.ok)falta.push(pName(r.pp.i)+': falta el cálculo de madera (pestaña Madera)');r.avisos.forEach(a=>falta.push(pName(r.pp.i)+' · '+a));});if(R.especies.length>2)falta.push('Hay más de dos especies: el informe solo incluye las dos primeras');if(!s.f.exp)falta.push('Falta el nº de expediente');(s.fotos||[]).forEach((f,k)=>{if(f.lat==null)falta.push('La foto '+(k+1)+' no tiene coordenadas (pestaña Fotos)');if(!f.desc)falta.push('La foto '+(k+1)+' no tiene descripción (pestaña Fotos)');});
+ $('#v-informe').innerHTML=`<div class="card"><h2>Resumen</h2><div class="kpis"><div class="kpi"><span>Recintos</span><b>${s.parcels.length}</b></div><div class="kpi"><span>Superficie</span><b>${fmt(A,2)}</b> ha</div><div class="kpi"><span>Fotos</span><b>${(s.fotos||[]).length}</b></div><div class="kpi main"><span>Volumen a extraer</span><b>${fmt(V,1)} m³</b></div></div>${falta.map(f=>`<p class="warn">⚠ ${esc(f)}</p>`).join('')}</div>
  <div class="card"><h2>Estado final y firma</h2><div class="grid">${fieldHtml(['r','El monte quedará en',['buen','mal'],['Buen estado','Mal estado']])}
  <label class="f">Densidad final (pies/ha)<input data-f="fin_pies" value="${esc(s.f.fin_pies||'')}" placeholder="${esc(fmt(R.Nrem_ha,0))} (calculado)"></label>
  <label class="f">Fcc final (%)<input data-f="fin_fcc" value="${esc(s.f.fin_fcc||'')}"></label>
@@ -295,16 +358,18 @@ function renderInforme(){const s=S(),R=resumenSol(s),A=R.A,V=R.Vext;
  <label class="f">Lugar<input data-f="lugar" value="${esc(s.f.lugar||'')}"></label><label class="f">Fecha<input type="date" data-f="fecha" value="${esc(s.f.fecha||'')}"></label><label class="f">Agente Medioambiental<input data-f="agente" value="${esc(s.f.agente||'')}"></label></div></div>
  <div class="card"><h2>Croquis sobre ortofoto PNOA</h2><canvas id="croq" width="1600" height="1130"></canvas><p class="small" id="croqMsg">Se genera con las parcelas de la solicitud. Necesita conexión a internet.</p><p style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0"><button class="btn sec" id="bCroq">Generar croquis</button><button class="btn sec" id="bCroqImg">Usar captura del mapa</button></p><input type="file" id="fCroq" accept="image/*" hidden></div>
  <button class="btn big fire" id="bWord">Descargar informe Word</button>
- <div class="card" style="margin-top:12px"><h2>Copias y datos</h2><div class="small">Las solicitudes se guardan en este navegador. Exporta una copia para pasarlas a otro dispositivo.</div><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" id="bExp">Exportar copia</button><button class="btn sec" id="bImp">Importar copia</button><button class="btn sec" id="bKml">Cargar otro KML</button><button class="btn sec" id="bDel" style="color:#b3261e;border-color:#b3261e">Borrar solicitud</button></p></div>`;
+ <div class="card" style="margin-top:12px"><h2>Copias y datos</h2><div class="small">Las solicitudes se guardan en este navegador. Exporta una copia para pasarlas a otro dispositivo.</div><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec" id="bExp">Exportar copia</button><button class="btn sec" id="bImp">Importar copia</button><button class="btn sec" id="bKml">Cargar otro KML</button><button class="btn sec" id="bDictOff">Preparar dictado sin conexión</button><button class="btn sec" id="bDel" style="color:#b3261e;border-color:#b3261e">Borrar solicitud</button></p></div>`;
  bindForm($('#v-informe'));croquis=null;
  $('#bCroq').onclick=()=>makeCroquis().catch(e=>toast('Error en el croquis: '+e.message));
  $('#bWord').onclick=descargarWord;
  $('#bCroqImg').onclick=()=>$('#fCroq').click();$('#fCroq').onchange=e=>usarCaptura(e.target.files[0]).catch(()=>toast('No se pudo leer la imagen'));
- $('#bExp').onclick=()=>download(new Blob([JSON.stringify({version:1,sols},null,1)],{type:'application/json'}),'solicitudes_aprovechamiento.json');
- $('#bImp').onclick=()=>$('#fImport').click();$('#bKml').onclick=()=>$('#fKml').click();
- $('#bDel').onclick=()=>ask('¿Borrar la solicitud «'+esc(nombreSol(s,cur))+'»? No se puede deshacer.',()=>{sols.splice(cur,1);if(!sols.length)sols=[nuevaSol()];cur=0;save();renderAll();});}
+ $('#bExp').onclick=async()=>{toast('Preparando copia…');const fotos={};for(const so of sols)for(const f of (so.fotos||[])){const r=await IDB.get(f.id).catch(()=>null);if(r)fotos[f.id]={w:r.w,h:r.h,b64:await b64(r.blob)};}
+  download(new Blob([JSON.stringify({version:2,sols,fotos})],{type:'application/json'}),'solicitudes_aprovechamiento.json');};
+ $('#bImp').onclick=()=>$('#fImport').click();
+ $('#bDictOff').onclick=()=>(window.prepararDictadoOffline?window.prepararDictadoOffline():toast('Este navegador no permite dictar sin conexión dentro de la app. Usa el micrófono del teclado (ver guía).'));$('#bKml').onclick=()=>$('#fKml').click();
+ $('#bDel').onclick=()=>ask('¿Borrar la solicitud «'+esc(nombreSol(s,cur))+'»? No se puede deshacer.',()=>{const borr=sols.splice(cur,1)[0];(borr.fotos||[]).forEach(f=>IDB.del(f.id).catch(()=>{}));if(!sols.length)sols=[nuevaSol()];cur=0;save();renderAll();});}
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}
-$('#fImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.sols)throw new Error('formato');ask(`Importar ${d.sols.length} solicitudes. ¿Añadirlas a las actuales?`,()=>{sols=sols.concat(d.sols);save();renderAll();toast('Importadas');});}catch(err){toast('Archivo no válido');}e.target.value='';};
+$('#fImport').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.sols)throw new Error('formato');ask(`Importar ${d.sols.length} solicitudes. ¿Añadirlas a las actuales?`,async()=>{for(const id in (d.fotos||{})){const x=d.fotos[id];const bin=atob(x.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);await IDB.put(id,{blob:new Blob([u],{type:'image/jpeg'}),w:x.w,h:x.h}).catch(()=>{});}sols=sols.concat(d.sols);save();renderAll();toast('Importadas');});}catch(err){toast('Archivo no válido');}e.target.value='';};
 $('#fKml').onchange=async e=>{const f=e.target.files[0];if(!f)return;toast('Leyendo KML…');try{const t=await f.text();const np=parseKml(t);if(!np.length)throw 0;
  ask(`El KML tiene ${np.length} parcelas. Al cargarlo se vacían las parcelas de todas las solicitudes (los demás datos se conservan). ¿Continuar?`,()=>{P=np;sols.forEach(s=>s.parcels=[]);save();try{localStorage.setItem('af_data','kml-'+Date.now());}catch(e){}buildLayers();renderAll();show('mapa');toast('KML cargado');});}catch(err){toast('No se pudo leer el KML');}e.target.value='';};
 function parseKml(t){const out=[];let pms=t.split('<Placemark').slice(1).map(p=>p.split('</Placemark>')[0]);
@@ -337,6 +402,7 @@ async function makeCroquis(){const s=S();if(!s.parcels.length){toast('No hay rec
  const sel=new Set(s.parcels.map(p=>p.i));let x0=1e99,y0=1e99,x1=-1e99,y1=-1e99;
  const rings=i=>decode(P[i][6]).flat();
  sel.forEach(i=>rings(i).forEach(r=>r.forEach(([la,lo])=>{const x=mx(lo),y=my(la);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);})));
+ const fotosG=(s.fotos||[]).map((f,k)=>({f,n:k+1})).filter(o=>o.f.lat!=null);fotosG.forEach(({f})=>{const x=mx(f.lon),y=my(f.lat);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);});
  let cx=(x0+x1)/2,cy=(y0+y1)/2,w=Math.max((x1-x0)*1.25,400),h=Math.max((y1-y0)*1.25,400*H/W);if(w/h>W/H)h=w*H/W;else w=h*W/H;
  const bb=[cx-w/2,cy-h/2,cx+w/2,cy+h/2];const px=x=>(x-bb[0])/w*W,py=y=>(bb[3]-y)/h*H;
  let orthoOk=true,orthoIm=null;ctx.fillStyle='#cfcfc8';ctx.fillRect(0,0,W,H);
@@ -361,10 +427,13 @@ async function makeCroquis(){const s=S();if(!s.parcels.length){toast('No hay rec
  sel.forEach(i=>{let sx=0,sy=0,n=0;decode(P[i][6])[0][0].forEach(([la,lo])=>{sx+=px(mx(lo));sy+=py(my(la));n++;});const t=parseInt(P[i][0],10)+'-'+parseInt(P[i][1],10);ctx.lineWidth=6;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.strokeText(t,sx/n,sy/n);ctx.fillStyle='#fff';ctx.fillText(t,sx/n,sy/n);});
  // norte y escala
  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(W-90,20,70,95);ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(W-55,32);ctx.lineTo(W-75,85);ctx.lineTo(W-55,72);ctx.lineTo(W-35,85);ctx.closePath();ctx.fill();ctx.font='bold 22px Arial';ctx.fillText('N',W-55,102);
+ // fotos numeradas
+ fotosG.forEach(({f,n})=>{const X=px(mx(f.lon)),Y=py(my(f.lat));ctx.beginPath();ctx.arc(X,Y,19,0,2*Math.PI);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=4;ctx.strokeStyle='#1f3d2b';ctx.stroke();
+  ctx.fillStyle='#1f3d2b';ctx.font='bold 20px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n),X,Y+1);});
  const mpp=w/W*Math.cos(lat0);const nice=[50,100,200,250,500,1000,2000,5000];let L=nice.find(v=>v/mpp>180)||5000;const lp=L/mpp;
  ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(20,H-80,lp+60,60);ctx.fillStyle='#111';ctx.fillRect(40,H-45,lp,10);ctx.fillStyle='#fff';ctx.fillRect(40+lp/2,H-43,lp/2-2,6);
  ctx.fillStyle='#111';ctx.font='18px Arial';ctx.textAlign='left';ctx.fillText('0',36,H-62);ctx.textAlign='right';ctx.fillText(L>=1000?(L/1000)+' km':L+' m',40+lp+10,H-62);
- ctx.textAlign='right';ctx.font='16px Arial';ctx.fillStyle='rgba(255,255,255,.9)';const cap=(orthoOk?'Ortofoto PNOA máxima actualidad © IGN-CNIG':'Ortofoto no disponible')+' · '+(s.f.exp?'Exp. '+s.f.exp+' · ':'')+fmt(supTotal(s),2)+' ha'+(anyCut?' · Rayado: zonas excluidas':'');const tw=ctx.measureText(cap).width;ctx.fillRect(W-tw-30,H-40,tw+20,28);ctx.fillStyle='#111';ctx.fillText(cap,W-20,H-26);
+ ctx.textAlign='right';ctx.font='16px Arial';ctx.fillStyle='rgba(255,255,255,.9)';const cap=(orthoOk?'Ortofoto PNOA máxima actualidad © IGN-CNIG':'Ortofoto no disponible')+' · '+(s.f.exp?'Exp. '+s.f.exp+' · ':'')+fmt(supTotal(s),2)+' ha'+(anyCut?' · Rayado: zonas excluidas':'')+(fotosG.length?' · Números: fotos del anexo':'');const tw=ctx.measureText(cap).width;ctx.fillRect(W-tw-30,H-40,tw+20,28);ctx.fillStyle='#111';ctx.fillText(cap,W-20,H-26);
  let blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.86));
  croquis={bytes:new Uint8Array(await blob.arrayBuffer()),w:W,h:H};
  $('#croqMsg').textContent=orthoOk?'Croquis listo. Se incluirá al final del informe.':'No hay ortofoto utilizable para el croquis (sin conexión y sin fotos descargadas con ⤓ Foto que permitan usarse en el croquis). Se ha hecho sin ella; puedes usar «Usar captura del mapa».';return croquis;}
@@ -372,7 +441,7 @@ async function usarCaptura(file){if(!file)return;const bm=await createImageBitma
  const ctx=cv.getContext('2d');ctx.drawImage(bm,0,0,cv.width,cv.height);const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.88));
  croquis={bytes:new Uint8Array(await blob.arrayBuffer()),w:cv.width,h:cv.height};$('#croqMsg').textContent='Se usará esta captura como croquis del informe.';}
 async function descargarWord(){const s=S();try{if(!croquis&&s.parcels.length){toast('Generando croquis…');await makeCroquis().catch(()=>null);}
- const bytes=buildDocx(TPL,s,P,croquis);const name='Informe_aprovechamiento_'+(s.f.exp||'solicitud').replace(/[^\w\-]+/g,'_')+'.docx';
+ const fotos=await fotosParaWord(s);const bytes=buildDocx(TPL,s,P,croquis,fotos);const name='Informe_aprovechamiento_'+(s.f.exp||'solicitud').replace(/[^\w\-]+/g,'_')+'.docx';
  download(new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}),name);toast('Informe descargado: '+name);}catch(e){toast('Error al generar el informe: '+e.message);}}
 // ----- ortofoto sin conexión -----
 const OFF='aprov-offline',ORTO_URL=wmts('pnoa-ma','OI.OrthoimageCoverage','jpeg');
@@ -450,7 +519,14 @@ if(SR){
  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,68,27,.5)}70%{box-shadow:0 0 0 10px rgba(224,68,27,0)}100%{box-shadow:0 0 0 0 rgba(224,68,27,0)}}
  @media (prefers-reduced-motion:reduce){.mic.on{animation:none}}`;document.head.appendChild(st);
  const ICON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
- const SEL='#v-datos input:not([type]),#v-datos input[type=text],#v-datos textarea,#v-informe input:not([type]),#v-informe textarea,#v-madera label.f input,#v-madera input[data-gp]';
+ const SEL='#v-datos input:not([type]),#v-datos input[type=text],#v-datos textarea,#v-informe input:not([type]),#v-informe textarea,#v-madera label.f input,#v-madera input[data-gp],#v-fotos textarea';
+ let localOk=false;const OPT={langs:['es-ES'],processLocally:true};
+ if(SR.available)SR.available(OPT).then(r=>{localOk=r==='available';}).catch(()=>{});
+ window.prepararDictadoOffline=async()=>{if(!SR.available||!SR.install){showMsg('Este navegador no permite dictar sin conexión dentro de la app. Usa el micrófono del teclado del móvil con el español descargado (ver guía).');return;}
+  try{const r=await SR.available(OPT);if(r==='available'){localOk=true;showMsg('El dictado sin conexión ya está preparado en este móvil.');return;}
+   if(r==='unavailable'){showMsg('Este móvil no tiene dictado sin conexión para la app. Usa el micrófono del teclado (ver guía).');return;}
+   showMsg('Descargando el español para dictar sin conexión… No cierres la app.');const ok=await SR.install(OPT);localOk=!!ok;showMsg(ok?'Listo: ya puedes dictar sin cobertura.':'No se pudo descargar. Prueba con WiFi o usa el micrófono del teclado.');}
+  catch(e){showMsg('No se pudo preparar el dictado sin conexión. Usa el micrófono del teclado (ver guía).');}};
  let rec=null,btnOn=null;
  function stop(){if(rec){try{rec.stop();}catch(e){}}}
  function punt(t,multi){if(!multi)return t;return t.replace(/\s*punto y aparte\s*/gi,'.\n').replace(/\s*punto y seguido\s*/gi,'. ').replace(/\s*nueva línea\s*/gi,'\n').replace(/\s+coma\b/gi,',').replace(/\s+punto\b/gi,'.').replace(/([.\n]\s*)([a-záéíóúñ])/g,(m,a,c)=>a+c.toUpperCase());}
@@ -458,13 +534,13 @@ if(SR){
   if(rec){const same=btnOn===btn;stop();if(same)return;}
   const multi=el.tagName==='TEXTAREA';const num=/decimal|numeric/.test(el.inputMode||'');
   const base=el.value;const sep=base&&!/\s$/.test(base)?' ':'';
-  rec=new SR();rec.lang='es-ES';rec.interimResults=true;rec.continuous=multi;rec.maxAlternatives=1;
+  rec=new SR();rec.lang='es-ES';if(localOk&&!navigator.onLine){try{rec.processLocally=true;}catch(e){}}rec.interimResults=true;rec.continuous=multi;rec.maxAlternatives=1;
   let fin='';btnOn=btn;btn.classList.add('on');btn.setAttribute('aria-pressed','true');
   rec.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else tmp+=r[0].transcript;}
    let t=(fin+tmp).trim();if(num){t=t.replace(/\s*coma\s*/gi,',').replace(/(\d)\.(\d)/g,'$1,$2').replace(/[^\d,.\-]/g,'');el.value=t;}
-   else{t=punt(t,multi);if(t&&!base&&!multi)t=t.charAt(0).toUpperCase()+t.slice(1);el.value=num?t:base+(t?sep+t:'');}
+   else{t=punt(t,multi);if(t&&!base)t=t.charAt(0).toUpperCase()+t.slice(1);el.value=num?t:base+(t?sep+t:'');}
    el.dispatchEvent(new Event('input',{bubbles:true}));};
-  rec.onerror=e=>{const m={'not-allowed':'Permite el uso del micrófono para dictar','service-not-allowed':'El dictado no está disponible en este modo; usa el micrófono del teclado','no-speech':'No se ha oído nada','network':'El dictado necesita conexión a internet'}[e.error];if(m)showMsg(m);};
+  rec.onerror=e=>{const m={'not-allowed':'Permite el uso del micrófono para dictar','service-not-allowed':'El dictado no está disponible en este modo; usa el micrófono del teclado','no-speech':'No se ha oído nada','network':'Sin cobertura: pulsa «Preparar dictado sin conexión» en Informe (con WiFi) o usa el micrófono del teclado','language-not-supported':'Dictado sin conexión no disponible: usa el micrófono del teclado'}[e.error];if(m)showMsg(m);};
   rec.onend=()=>{btn.classList.remove('on');btn.setAttribute('aria-pressed','false');if(rec)rec=null;btnOn=null;};
   try{rec.start();}catch(e){rec=null;btn.classList.remove('on');}
  }

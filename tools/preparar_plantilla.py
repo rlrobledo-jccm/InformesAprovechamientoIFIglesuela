@@ -88,6 +88,18 @@ for p in body.findall(w('p')):
         rs=[r for r in p.findall(w('r')) if r.find(w('t')) is not None]
         rs[0].find(w('t')).text='Fdo.: {{agente}}'
         for r in rs[1:]: p.remove(r)
+# Anexos al final, después de la firma: croquis (página nueva) y hueco para el anexo fotográfico
+_cro=[p for p in body.findall(w('p')) if ptx(p).startswith('CROQUIS')][0]
+_img=_cro.getnext(); _pie=_img.getnext()
+_fdo=[p for p in body.findall(w('p')) if ptx(p).startswith('Fdo.')][0]
+for _el in (_cro,_img,_pie): body.remove(_el)
+_ppr=_cro.find(w('pPr'))
+_pb=etree.Element(w('pageBreakBefore'))
+_ps=_ppr.find(w('pStyle'))
+(_ps.addnext(_pb) if _ps is not None else _ppr.insert(0,_pb))
+_fdo.addnext(_cro); _cro.addnext(_img); _img.addnext(_pie)
+_fot=etree.Element(w('p')); _r=etree.SubElement(_fot,w('r')); _tt=etree.SubElement(_r,w('t')); _tt.text='{{ANEXO_FOTOS}}'
+_pie.addnext(_fot)
 xml=etree.tostring(t,xml_declaration=True,encoding='UTF-8',standalone=True).decode()
 toks=sorted(set(re.findall(r'\{\{([^}]+)\}\}',xml))); print(len(toks),'tokens'); 
 # assemble template file map

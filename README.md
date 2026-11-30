@@ -56,6 +56,35 @@ En el informe:
 - **Pies/ha de la vegetación y densidad final:** son medias ponderadas por superficie.
 - **Pendiente media:** si se deja en blanco, se rellena con la media del SIGPAC.
 
+### Fotos y anexo fotográfico
+
+En la pestaña **Fotos** se hacen fotos con la cámara (**📷 Hacer foto**) o se añaden de la galería. De cada foto se puede escribir o dictar una descripción, cambiar el orden con ↑ ↓ o borrarla.
+
+**Georreferenciación.** La posición de cada foto se toma así, por este orden:
+
+1. Del **GPS guardado en la foto** (datos EXIF), si lo tiene.
+2. De la **posición del móvil** en el momento de hacerla con *Hacer foto*.
+3. **A mano:** con **◎ Mi posición** o con **Situar en el mapa** (tocando el punto en el mapa).
+
+Las coordenadas se muestran en UTM (ETRS89, huso 30). Las fotos salen numeradas en el mapa de la app y en el croquis del informe.
+
+Las fotos se reducen a 1.600 px para que no ocupen demasiado y se guardan en el móvil.
+
+Si la solicitud tiene fotos, el informe Word lleva al final un **anexo fotográfico**: una tabla de dos columnas, con las fotos ajustadas al ancho de la celda y, en la fila de debajo, el pie de cada foto: número, coordenadas UTM y, si la tiene, la descripción.
+
+**Orden del final del informe:** firma, croquis en página nueva y, después, el anexo fotográfico en otra página.
+
+**Copias:** *Exportar copia* incluye las fotos, así que el archivo puede ocupar varios MB.
+
+### Dictado sin cobertura
+
+El botón de micrófono de la app usa el reconocimiento de voz del navegador, que normalmente necesita conexión. Hay dos formas de dictar sin cobertura:
+
+1. **En la propia app:** con WiFi, pulsa *Informe → Preparar dictado sin conexión*. Si el navegador del móvil lo admite, descarga el español y el micrófono de la app funciona sin red. Si no lo admite, la app lo dice.
+2. **Con el micrófono del teclado del móvil** (funciona en cualquier campo):
+   - **Android (Gboard):** descarga el español para dictado sin conexión en los ajustes de dictado por voz del teclado.
+   - **iPhone:** activa el dictado en *Ajustes → General → Teclado*. En muchos idiomas, el español entre ellos, se procesa en el propio iPhone.
+
 ### Recortar parcelas (pastos y otras zonas que no se aprovechan)
 
 Cuando una parcela quemada incluye pastos u otras zonas sin pinar, se recorta en el mapa:
